@@ -1,0 +1,6 @@
+yfinance
+pandas
+minio
+pyspark
+apache-flink
+kafka-python

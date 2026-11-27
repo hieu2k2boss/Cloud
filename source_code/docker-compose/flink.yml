@@ -1,0 +1,57 @@
+version: "3.8"
+
+services:
+  flink-jobmanager:
+    build:
+      context: .
+      dockerfile: Dockerfile.flink
+    container_name: flink-jobmanager
+    command: jobmanager
+    ports:
+      - "8082:8081"
+    env_file:
+      - ../.env
+    environment:
+      - JOB_MANAGER_RPC_ADDRESS=flink-jobmanager
+    volumes:
+      - ./flink/jobs:/opt/flink/jobs
+      - ../.env:/opt/flink/.env
+    networks:
+      - flink-net
+    # deploy:
+    #   resources:
+    #     limits:
+    #       cpus: '1.0'        # Giới hạn tối đa 1 CPU core
+    #       memory: 1024M      # Giới hạn tối đa 1GB RAM
+    #     reservations:
+    #       memory: 512M
+
+  flink-taskmanager:
+    build:
+      context: .
+      dockerfile: Dockerfile.flink
+    container_name: flink-taskmanager
+    command: taskmanager
+    depends_on:
+      - flink-jobmanager
+    env_file:
+      - ../.env
+    environment:
+      - JOB_MANAGER_RPC_ADDRESS=flink-jobmanager
+      - TASK_MANAGER_NUMBER_OF_TASK_SLOTS=4
+    volumes:
+      - ./flink/jobs:/opt/flink/jobs
+      - ../.env:/opt/flink/.env
+    networks:
+      - flink-net
+    # deploy:
+    #   resources:
+    #       limits:
+    #         cpus: '2.0'        # TaskManager cần nhiều CPU hơn để tính toán
+    #         memory: 2048M      # Tối đa 2GB RAM
+    #       reservations:
+    #         memory: 1024M
+
+networks:
+  flink-net:
+    driver: bridge

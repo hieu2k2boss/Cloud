@@ -1,0 +1,1 @@
+flink run -py jobs/flink_stream.py

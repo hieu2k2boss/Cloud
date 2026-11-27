@@ -1,0 +1,49 @@
+FROM flink:1.17.1
+
+# =====================================================
+# Switch to root to install system dependencies
+# =====================================================
+USER root
+
+# =====================================================
+# Install Python 3 + pip (for PyFlink)
+# =====================================================
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        python3 \
+        python3-pip \
+        python-is-python3 \
+        wget \
+        ca-certificates && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
+# =====================================================
+# Install PyFlink (MUST match Flink version)
+# =====================================================
+RUN pip install --no-cache-dir apache-flink==1.17.1
+
+# =====================================================
+# Install Flink SQL JDBC Connector (1.17 compatible)
+# =====================================================
+RUN wget -q https://repo1.maven.org/maven2/org/apache/flink/flink-connector-jdbc/3.1.1-1.17/flink-connector-jdbc-3.1.1-1.17.jar \
+    -O /opt/flink/lib/flink-connector-jdbc.jar
+
+# =====================================================
+# Install MySQL JDBC Driver
+# =====================================================
+RUN wget -q https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/8.0.33/mysql-connector-j-8.0.33.jar \
+    -O /opt/flink/lib/mysql-connector-java.jar
+
+# =====================================================
+# Install Flink SQL Kafka Connector (1.17)
+# =====================================================
+RUN wget -q https://repo1.maven.org/maven2/org/apache/flink/flink-sql-connector-kafka/1.17.1/flink-sql-connector-kafka-1.17.1.jar \
+    -O /opt/flink/lib/flink-sql-connector-kafka.jar
+
+# =====================================================
+# Switch back to flink user
+# =====================================================
+USER flink
+
+WORKDIR /opt/flink
