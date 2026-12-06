@@ -1,78 +1,118 @@
-import time
+"""
+Producer sinh dữ liệu OHLCV giả lập, có điều khiển tốc độ để demo auto scale.
+
+  --mode normal : tốc độ cố định (--rate msg/s)
+  --mode spike  : chu kỳ [calm giây ở --rate] rồi [burst giây ở --rate x --factor]
+                  (mô phỏng lúc mở cửa / có tin lớn, tải tăng 5-10 lần)
+
+Key của message = ticker => cùng một mã luôn vào cùng một partition.
+"""
+import argparse
 import json
+import os
 import random
+import time
 from datetime import datetime
+
 from kafka import KafkaProducer
-import sys
-sys.path.insert(1, '/app/config')
-from config_py import *
 
-# 10 mã cổ phiếu ví dụ
-SYMBOLS = ["AAPL", "MSFT", "AMZN", "GOOGL", "META",
-           "TSLA", "NVDA", "NFLX", "AMD", "JPM"]
-
-# Khởi tạo giá ban đầu cho mỗi mã
-base_prices = {
-    s: random.uniform(50, 300) for s in SYMBOLS
-}
-
-print("Kafka Producer connected to:", KAFKA_BOOTSTRAP_SERVERS)
-producer = KafkaProducer(
-    bootstrap_servers=KAFKA_BOOTSTRAP_SERVERS,
-    value_serializer=lambda v: json.dumps(v).encode("utf-8")
-)
+BASE_SYMBOLS = ["AAPL", "MSFT", "AMZN", "GOOGL", "META",
+                "TSLA", "NVDA", "NFLX", "AMD", "JPM"]
+TICK = 0.1  # giây
 
 
-def generate_ohlcv(ticker):
-    """Sinh dữ liệu OHLCV (Open, High, Low, Close, Volume)"""
-    current_price = base_prices[ticker]
-    
-    change_pct = random.uniform(-0.02, 0.02)
-    
-    open_price = round(current_price, 2)
-    close_price = round(current_price * (1 + change_pct), 2)
+def build_symbols(n):
+    symbols = BASE_SYMBOLS[:n]
+    i = 1
+    while len(symbols) < n:
+        symbols.append(f"SYM{i:03d}")
+        i += 1
+    return symbols
 
-    high_price = round(max(open_price, close_price) * random.uniform(1.0, 1.015), 4)
-    low_price = round(min(open_price, close_price) * random.uniform(0.985, 1.0), 4)
 
-    base_prices[ticker] = close_price
-
-    volume = random.randint(10000, 100000)
-    
-    date_str = datetime.now().strftime("%m/%d/%Y")
-    
+def generate_ohlcv(ticker, prices):
+    cur = prices[ticker]
+    open_p = round(cur, 2)
+    close_p = round(max(1.0, cur * (1 + random.uniform(-0.02, 0.02))), 2)
+    high_p = round(max(open_p, close_p) * random.uniform(1.0, 1.015), 4)
+    low_p = round(min(open_p, close_p) * random.uniform(0.985, 1.0), 4)
+    prices[ticker] = close_p
     return {
         "ticker": ticker,
-        "date": date_str,
-        "open": open_price,
-        "high": high_price,
-        "low": low_price,
-        "close": close_price,
-        "volume": volume
+        "date": datetime.now().strftime("%m/%d/%Y"),
+        "open": open_p, "high": high_p, "low": low_p, "close": close_p,
+        "volume": random.randint(10000, 100000),
+        "ts": int(time.time() * 1000),
     }
 
-if __name__ == "__main__":
-    print("Starting OHLCV data producer to Kafka...")
-    print(f"Topic: {KAFKA_TOPIC_STOCK}")
-    print(f"Symbols: {SYMBOLS}\n")
-    cnt = 0
+
+def current_rate(args, t0):
+    if args.mode == "normal":
+        return args.rate, "normal"
+    pos = (time.time() - t0) % (args.calm + args.burst)
+    if pos >= args.calm:
+        return args.rate * args.factor, "BURST"
+    return args.rate, "calm"
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--bootstrap", default=os.getenv("KAFKA_BOOTSTRAP_SERVERS", "172.24.4.1:19092"))
+    p.add_argument("--topic", default=os.getenv("KAFKA_TOPIC_STOCK", "stock-ticks"))
+    p.add_argument("--symbols", type=int, default=150, help="số mã cổ phiếu")
+    p.add_argument("--rate", type=float, default=300, help="msg/s ở trạng thái thường")
+    p.add_argument("--mode", choices=["normal", "spike"], default="normal")
+    p.add_argument("--factor", type=float, default=8, help="hệ số nhân tải khi burst")
+    p.add_argument("--calm", type=int, default=60, help="giây ở tải thường (mode spike)")
+    p.add_argument("--burst", type=int, default=120, help="giây ở tải cao (mode spike)")
+    p.add_argument("--duration", type=int, default=0, help="giây; 0 = chạy mãi")
+    args = p.parse_args()
+
+    symbols = build_symbols(args.symbols)
+    prices = {s: random.uniform(50, 300) for s in symbols}
+    producer = KafkaProducer(
+        bootstrap_servers=args.bootstrap,
+        key_serializer=lambda k: k.encode("utf-8"),
+        value_serializer=lambda v: json.dumps(v).encode("utf-8"),
+        linger_ms=20, batch_size=65536,
+    )
+    print(f"Producer -> {args.bootstrap} topic={args.topic} symbols={len(symbols)} "
+          f"mode={args.mode} rate={args.rate}/s")
+
+    t0 = time.time()
+    next_t = t0
+    carry = 0.0
+    sent_sec = 0
+    t_stat = t0
     try:
-        while True:
-            batch = []
-            for ticker in SYMBOLS*10:
-                ohlcv = generate_ohlcv(ticker)
-                batch.append(ohlcv)
-                # print("Generated OHLCV data:", ohlcv)
-                producer.send(KAFKA_TOPIC_STOCK, value=ohlcv)
-                # print("Pushed OHLCV data to Kafka:", ohlcv)
-            
-            producer.flush()
-            print(f"[{cnt}]Pushed batch of OHLCV data to Kafka.")
-            cnt += 1
-            time.sleep(0.07)  
-            
+        while not args.duration or time.time() - t0 < args.duration:
+            rate, phase = current_rate(args, t0)
+            carry += rate * TICK
+            n = int(carry)
+            carry -= n
+            for _ in range(n):
+                s = random.choice(symbols)
+                producer.send(args.topic, key=s, value=generate_ohlcv(s, prices))
+            sent_sec += n
+
+            now = time.time()
+            if now - t_stat >= 1:
+                print(f"[{phase:>6}] muc tieu {rate:.0f}/s | thuc te {sent_sec / (now - t_stat):.0f}/s")
+                sent_sec = 0
+                t_stat = now
+
+            next_t += TICK
+            delay = next_t - time.time()
+            if delay > 0:
+                time.sleep(delay)
+            else:
+                next_t = time.time()  # producer không theo kịp tốc độ yêu cầu
     except KeyboardInterrupt:
-        print("\nStopping producer...")
+        print("\nDừng producer...")
     finally:
+        producer.flush()
         producer.close()
-        print("Producer closed.")
+
+
+if __name__ == "__main__":
+    main()
