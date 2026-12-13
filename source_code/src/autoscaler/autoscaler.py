@@ -14,6 +14,7 @@ Xác thực bằng application credential trong ~/.config/openstack/clouds.yaml 
 Mọi quyết định ghi vào logs/autoscaler.log, số liệu từng chu kỳ ghi vào logs/metrics.csv.
 """
 import argparse
+import base64
 import csv
 import logging
 import os
@@ -27,6 +28,7 @@ import requests
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_USERDATA = HERE.parent / "stream" / "vm" / "worker-userdata.yaml"
+WORKER_PY = HERE.parent / "stream" / "worker" / "worker.py"
 
 Q_CPU = ('100 * (1 - avg by (instance) '
          '(rate(node_cpu_seconds_total{job="openstack-workers",mode="idle"}[1m])))')
@@ -80,7 +82,10 @@ class Autoscaler:
                 csv.writer(f).writerow(["time", "epoch", "vms", "ready", "booting", "avg_cpu",
                                         "per_vm_cpu", "lag", "in_rate", "action"])
         self.conn = openstack.connect(cloud=args.cloud)
-        self.userdata = Path(args.userdata).read_text().replace("__MC_PATHS__", str(args.mc_paths))
+        worker_py = base64.b64encode(WORKER_PY.read_bytes()).decode()
+        self.userdata = (Path(args.userdata).read_text(encoding="utf-8")
+                         .replace("__MC_PATHS__", str(args.mc_paths))
+                         .replace("__WORKER_PY_B64__", worker_py))
         self.high_since = None
         self.low_since = None
         self.last_out = 0.0
@@ -117,7 +122,9 @@ class Autoscaler:
             key_name=self.a.key, security_groups=[self.a.security_group],
             userdata=self.userdata, meta={"role": "worker"},
             auto_ip=True, wait=True, timeout=900)
-        ip = srv.public_v4 or srv.access_ipv4
+        srv = self.conn.compute.get_server(srv.id)
+        ip = ",".join(a["addr"] for net in (srv.addresses or {}).values() for a in net
+                      if a.get("OS-EXT-IPS:type") == "floating") or "?"
         self.log.info("  %s ACTIVE sau %.0fs, floating IP %s (đang boot, chờ node_exporter)",
                       name, time.time() - t0, ip)
         return name

@@ -5,3 +5,4 @@ __pycache__/
 # sinh tu prometheus.yml.tmpl, chua secret
 source_code/docker-compose/prometheus.yml
 source_code/src/autoscaler/logs/
+source_code/src/autoscaler/*.out

@@ -127,7 +127,8 @@ def db():
     if _conn is None:
         _conn = pymysql.connect(host=MYSQL_HOST, port=MYSQL_PORT, user=MYSQL_USER,
                                 password=MYSQL_PASSWORD, database=MYSQL_DATABASE,
-                                autocommit=True, connect_timeout=10)
+                                autocommit=True, connect_timeout=10,
+                                read_timeout=30, write_timeout=30, ssl_disabled=True)
     return _conn
 
 

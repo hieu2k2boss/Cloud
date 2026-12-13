@@ -4,7 +4,7 @@ After=network-online.target
 
 [Service]
 User=nobody
-ExecStart=/usr/local/bin/node_exporter --web.listen-address=:9100
+ExecStart=/usr/local/bin/node_exporter --web.listen-address=:9100 --collector.disable-defaults --collector.cpu --collector.meminfo --collector.loadavg --collector.netdev --collector.stat
 Restart=always
 
 [Install]

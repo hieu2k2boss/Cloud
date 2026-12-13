@@ -8,6 +8,8 @@ EnvironmentFile=/etc/worker.env
 Environment=PYTHONUNBUFFERED=1 PYTHONIOENCODING=utf-8
 ExecStart=/opt/worker/venv/bin/python /opt/worker/worker.py
 Restart=always
+# uu tien thap: node_exporter/sshd van phan hoi khi worker dung het CPU
+Nice=15
 RestartSec=5
 KillSignal=SIGTERM
 TimeoutStopSec=30

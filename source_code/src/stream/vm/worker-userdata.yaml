@@ -1,8 +1,45 @@
 #cloud-config
-# User-data truyền vào MỖI VM worker lúc tạo (autoscaler / lệnh openstack server create).
-# Image worker-image đã có sẵn code + node_exporter nhưng CHƯA bật dịch vụ;
-# cloud-init ghi cấu hình rồi bật agent giám sát + worker => người dùng không cấu hình tay.
+# User-data cho MOI VM worker (autoscaler truyen vao khi tao VM).
+# worker-image da co san code + node_exporter nhung CHUA bat dich vu;
+# cloud-init ghi cau hinh roi bat agent giam sat + worker => nguoi dung khong cau hinh tay.
+# (giu file nay ASCII de tranh loi encoding)
 write_files:
+  # code worker moi nhat (autoscaler nhung vao luc tao VM) -> sua code khong can build lai image
+  - path: /opt/worker/worker.py
+    encoding: b64
+    content: __WORKER_PY_B64__
+  # node_exporter chi bat collector can thiet (VM qemu cham)
+  - path: /etc/systemd/system/node_exporter.service
+    content: |
+      [Unit]
+      Description=Prometheus node_exporter
+      After=network-online.target
+      [Service]
+      User=nobody
+      ExecStart=/usr/local/bin/node_exporter --web.listen-address=:9100 --collector.disable-defaults --collector.cpu --collector.meminfo --collector.loadavg --collector.netdev --collector.stat
+      Restart=always
+      [Install]
+      WantedBy=multi-user.target
+  - path: /etc/systemd/system/worker.service
+    content: |
+      [Unit]
+      Description=Stock stream worker (Kafka consumer group -> MySQL)
+      After=network-online.target
+      Wants=network-online.target
+
+      [Service]
+      EnvironmentFile=/etc/worker.env
+      Environment=PYTHONUNBUFFERED=1 PYTHONIOENCODING=utf-8
+      ExecStart=/opt/worker/venv/bin/python /opt/worker/worker.py
+      Restart=always
+      # uu tien thap: node_exporter/sshd van phan hoi khi worker dung het CPU
+      Nice=15
+      RestartSec=5
+      KillSignal=SIGTERM
+      TimeoutStopSec=30
+
+      [Install]
+      WantedBy=multi-user.target
   - path: /etc/worker.env
     permissions: '0644'
     content: |

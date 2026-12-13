@@ -12,7 +12,9 @@ scrape_configs:
   # và có floating IP thì được scrape node_exporter ở <floating-ip>:9100.
   # Người dùng không phải khai báo IP: autoscaler tạo/xóa VM là Prometheus tự cập nhật.
   - job_name: 'openstack-workers'
-    scrape_interval: 5s
+    # VM chạy qemu không KVM nên phản hồi chậm: chu kỳ 15s, chờ tối đa 12s
+    scrape_interval: 15s
+    scrape_timeout: 12s
     openstack_sd_configs:
       - role: instance
         region: RegionOne
