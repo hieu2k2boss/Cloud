@@ -1,0 +1,16 @@
+#cloud-config
+# User-data truyền vào MỖI VM worker lúc tạo (autoscaler / lệnh openstack server create).
+# Image worker-image đã có sẵn code + node_exporter nhưng CHƯA bật dịch vụ;
+# cloud-init ghi cấu hình rồi bật agent giám sát + worker => người dùng không cấu hình tay.
+write_files:
+  - path: /etc/worker.env
+    permissions: '0644'
+    content: |
+      KAFKA_BOOTSTRAP_SERVERS=172.24.4.1:19092
+      MYSQL_HOST=172.24.4.1
+      MYSQL_PORT=3307
+      MC_PATHS=__MC_PATHS__
+runcmd:
+  - systemctl daemon-reload
+  - systemctl enable --now node_exporter
+  - systemctl enable --now worker

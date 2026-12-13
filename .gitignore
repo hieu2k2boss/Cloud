@@ -2,3 +2,6 @@ venv/
 __pycache__/
 *.pem
 .env
+# sinh tu prometheus.yml.tmpl, chua secret
+source_code/docker-compose/prometheus.yml
+source_code/src/autoscaler/logs/

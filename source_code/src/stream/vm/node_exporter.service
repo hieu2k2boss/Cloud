@@ -1,0 +1,11 @@
+[Unit]
+Description=Prometheus node_exporter
+After=network-online.target
+
+[Service]
+User=nobody
+ExecStart=/usr/local/bin/node_exporter --web.listen-address=:9100
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

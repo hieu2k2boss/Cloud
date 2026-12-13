@@ -1,0 +1,38 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: 'kafka-exporter'
+    scrape_interval: 5s
+    static_configs:
+      - targets: ['kafka-exporter:9308']
+
+  # Tự phát hiện VM worker qua Nova API: VM nào có metadata role=worker, đang ACTIVE
+  # và có floating IP thì được scrape node_exporter ở <floating-ip>:9100.
+  # Người dùng không phải khai báo IP: autoscaler tạo/xóa VM là Prometheus tự cập nhật.
+  - job_name: 'openstack-workers'
+    scrape_interval: 5s
+    openstack_sd_configs:
+      - role: instance
+        region: RegionOne
+        identity_endpoint: http://10.0.2.15/identity/v3
+        application_credential_id: __APP_CRED_ID__
+        application_credential_secret: __APP_CRED_SECRET__
+        port: 9100
+        refresh_interval: 15s
+    relabel_configs:
+      - source_labels: [__meta_openstack_tag_role]
+        regex: worker
+        action: keep
+      - source_labels: [__meta_openstack_instance_status]
+        regex: ACTIVE
+        action: keep
+      - source_labels: [__meta_openstack_public_ip]
+        regex: (.+)
+        action: keep
+      - source_labels: [__meta_openstack_public_ip]
+        target_label: __address__
+        replacement: ${1}:9100
+      - source_labels: [__meta_openstack_instance_name]
+        target_label: instance
