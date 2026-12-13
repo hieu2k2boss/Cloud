@@ -18,10 +18,10 @@ if len(rows) < 2:
 used = 0.0
 for r0, r1 in zip(rows, rows[1:]):
     dt = float(r1["epoch"]) - float(r0["epoch"])
-    if dt < 120:  # bỏ khoảng autoscaler bị tắt
+    if dt < 600:  # bỏ khoảng autoscaler bị tắt
         used += int(r0["vms"]) * dt
 total = sum(float(r1["epoch"]) - float(r0["epoch"]) for r0, r1 in zip(rows, rows[1:])
-            if float(r1["epoch"]) - float(r0["epoch"]) < 120)
+            if float(r1["epoch"]) - float(r0["epoch"]) < 600)
 fixed = a.max * total
 actions = [r for r in rows if r["action"].startswith(("out:", "in:"))]
 print(f"Khoảng thời gian      : {rows[0]['time']} -> {rows[-1]['time']} ({total / 60:.1f} phút)")

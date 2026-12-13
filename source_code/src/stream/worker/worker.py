@@ -28,11 +28,17 @@ MYSQL_PASSWORD = os.getenv("MYSQL_PASSWORD", "pass123")
 MYSQL_DATABASE = os.getenv("MYSQL_DATABASE", "testdb")
 
 WINDOW = int(os.getenv("WINDOW_SECONDS", "2"))
+# Nhịp xử lý: mỗi CYCLE giây lấy 1 lô tin rồi nghỉ. Chi phí cố định (fetch, commit, ghi MySQL)
+# không phụ thuộc tải => CPU tỉ lệ với số tin. Khi còn tồn đọng thì chạy liên tục, không nghỉ.
+CYCLE = float(os.getenv("CYCLE_SECONDS", "2"))
+MAX_POLL = int(os.getenv("MAX_POLL_RECORDS", "500"))
 # "Nút vặn" tải CPU: số đường mô phỏng Monte Carlo cho MỖI bản ghi.
 MC_PATHS = int(os.getenv("MC_PATHS", "2000"))
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 log = logging.getLogger("worker")
+# thư viện kafka in cảnh báo event-loop liên tục trên VM chậm -> tốn CPU cho journald
+logging.getLogger("kafka").setLevel(logging.ERROR)
 
 rng = np.random.default_rng()
 running = True
@@ -195,7 +201,7 @@ def main():
         client_id=WORKER_ID,
         enable_auto_commit=False,
         auto_offset_reset="latest",
-        max_poll_records=500,
+        max_poll_records=MAX_POLL,
         value_deserializer=lambda b: json.loads(b.decode("utf-8")),
     )
     consumer.subscribe([TOPIC], listener=Rebalance(consumer))
@@ -203,8 +209,10 @@ def main():
     n_msg = n_win = 0
     t_log = time.time()
     while running:
+        t_cycle = time.time()
         batch = consumer.poll(timeout_ms=500)
         now = time.time()
+        n_batch = sum(len(m) for m in batch.values())
         for msgs in batch.values():
             for m in msgs:
                 if process(m.value, now):
@@ -219,6 +227,8 @@ def main():
                      n_msg / dt, n_win, len(windows))
             n_msg = n_win = 0
             t_log = time.time()
+        if n_batch < MAX_POLL:  # hết tồn đọng -> nghỉ tới nhịp sau
+            time.sleep(max(0.0, CYCLE - (time.time() - t_cycle)))
 
     log.info("Đang dừng: flush cửa sổ còn lại...")
     flush(force=True)

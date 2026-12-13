@@ -6,3 +6,4 @@ __pycache__/
 source_code/docker-compose/prometheus.yml
 source_code/src/autoscaler/logs/
 source_code/src/autoscaler/*.out
+source_code/src/demo/logs/

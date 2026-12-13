@@ -40,6 +40,8 @@ runcmd:
   - install -m 755 /tmp/node_exporter-1.8.2.linux-amd64/node_exporter /usr/local/bin/node_exporter
   - /opt/worker/venv/bin/python -c "import kafka, numpy, pymysql" && touch /opt/worker/BUILD_OK
   - systemctl daemon-reload
+  # tác vụ nền của Ubuntu tranh mất vCPU duy nhất ngay sau khi boot
+  - systemctl disable apt-daily.timer apt-daily-upgrade.timer unattended-upgrades.service man-db.timer motd-news.timer || true
   - truncate -s 0 /etc/machine-id
 power_state: {mode: poweroff, condition: true}
 CFG

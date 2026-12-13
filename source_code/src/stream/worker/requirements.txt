@@ -1,3 +1,4 @@
-kafka-python>=2.1.0
+# ban 3.x co luong I/O rieng, ton CPU hon tren VM qemu
+kafka-python>=2.2,<3
 numpy
 PyMySQL

@@ -3,8 +3,8 @@ import json
 from pathlib import Path
 
 DS = {"type": "prometheus", "uid": "prom"}
-CPU = ('100 * (1 - avg by (instance) '
-       '(rate(node_cpu_seconds_total{job="openstack-workers",mode="idle"}[1m])))')
+CPU = ('100 * sum by (instance) (rate(node_cpu_seconds_total{job="openstack-workers",mode!="idle"}[1m]))'
+       ' / sum by (instance) (rate(node_cpu_seconds_total{job="openstack-workers"}[1m]))')
 UP = 'count(up{job="openstack-workers"} == 1)'
 
 

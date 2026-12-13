@@ -30,8 +30,9 @@ HERE = Path(__file__).resolve().parent
 DEFAULT_USERDATA = HERE.parent / "stream" / "vm" / "worker-userdata.yaml"
 WORKER_PY = HERE.parent / "stream" / "worker" / "worker.py"
 
-Q_CPU = ('100 * (1 - avg by (instance) '
-         '(rate(node_cpu_seconds_total{job="openstack-workers",mode="idle"}[1m])))')
+# bận / tổng (không dùng 1 - idle: VM qemu không KVM bị mất tick nên tổng các mode < 100%)
+Q_CPU = ('100 * sum by (instance) (rate(node_cpu_seconds_total{job="openstack-workers",mode!="idle"}[1m]))'
+         ' / sum by (instance) (rate(node_cpu_seconds_total{job="openstack-workers"}[1m]))')
 Q_LAG = 'sum(kafka_consumergroup_lag{consumergroup="stock-workers",topic="stock-ticks"})'
 Q_RATE = 'sum(rate(kafka_topic_partition_current_offset{topic="stock-ticks"}[1m]))'
 
@@ -58,6 +59,7 @@ def parse_args():
     a("--cooldown-out", type=int, default=180)
     a("--cooldown-in", type=int, default=180)
     a("--interval", type=int, default=15)
+    a("--warmup", type=int, default=120, help="giây bỏ qua CPU của VM vừa lên (dư âm boot)")
     a("--boot-timeout", type=int, default=1200, help="giây chờ VM mới gửi số liệu trước khi cảnh báo")
     a("--logdir", default=str(HERE / "logs"))
     a("--dry-run", action="store_true", help="chỉ in quyết định, không gọi API tạo/xóa VM")
@@ -90,6 +92,8 @@ class Autoscaler:
         self.low_since = None
         self.last_out = 0.0
         self.last_in = 0.0
+        # tên VM -> lúc gửi số liệu lần đầu (phân biệt "đang boot" với "mất số liệu tạm thời")
+        self.seen = {}
 
     # ------------------------------------------------------------ đọc số liệu
     def prom(self, query):
@@ -148,12 +152,13 @@ class Autoscaler:
     def tick(self):
         a, now = self.a, time.time()
         vms = self.workers()
-        errored = [v for v in vms if v.status == "ERROR"]
-        for v in errored:
-            self.log.warning("VM %s ở trạng thái ERROR -> xóa", v.name)
+        # ERROR, hoặc SHUTOFF (vd. sau khi host khởi động lại) -> xóa để thay bằng VM mới
+        dead = [v for v in vms if v.status in ("ERROR", "SHUTOFF")]
+        for v in dead:
+            self.log.warning("VM %s ở trạng thái %s -> xóa", v.name, v.status)
             if not a.dry_run:
                 self.conn.delete_server(v.id, wait=True, delete_ips=True)
-        vms = [v for v in vms if v.status != "ERROR"]
+        vms = [v for v in vms if v not in dead]
 
         cpu = {}
         try:
@@ -162,7 +167,10 @@ class Autoscaler:
         except Exception as e:
             self.log.warning("Không hỏi được Prometheus: %s", e)
         ready = [v for v in vms if v.name in cpu]
-        booting = [v for v in vms if v.name not in cpu]
+        for v in ready:
+            self.seen.setdefault(v.name, now)
+        # chưa có số liệu, hoặc vừa lên (CPU còn cao do boot) -> chưa dùng để ra quyết định
+        booting = [v for v in vms if now - self.seen.get(v.name, now) < a.warmup]
         avg = sum(cpu[v.name] for v in ready) / len(ready) if ready else None
         lag = self.prom_scalar(Q_LAG)
         rate = self.prom_scalar(Q_RATE)
@@ -175,7 +183,7 @@ class Autoscaler:
         elif booting:
             for v in booting:
                 age = now - datetime.fromisoformat(v.created_at.replace("Z", "+00:00")).timestamp()
-                if age > a.boot_timeout:
+                if v.name not in self.seen and age > a.boot_timeout:
                     self.log.warning("%s boot đã %.0fs mà chưa có số liệu", v.name, age)
             self.high_since = self.low_since = None  # chờ VM mới sẵn sàng rồi mới đánh giá lại
         elif avg is not None:
