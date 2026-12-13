@@ -1,0 +1,58 @@
+\documentclass[../Nhom-14-De-tai-7TT.tex]{subfiles}
+\begin{document}
+% Phân công Nhóm 14: LEAD: Khuất Minh Hoàng (6.1-6.4) | CO-WRITE: Đoàn Đức Cương (6.2)
+
+\section{Kết luận}
+\label{sec:ket_luan_chung}
+
+Đề tài đã xây dựng prototype \textbf{Destructive Operations Guardrail (DOG)} và tích hợp với Codex CLI qua công cụ thực thi lệnh Bash. Prototype kiểm tra lệnh trước khi thực thi, đối chiếu thay đổi trên tệp với phạm vi cho phép, ghi nhật ký và hoàn tác vi phạm trong thư mục làm việc thử nghiệm. Bộ kiểm tra tài nguyên áp dụng hạn mức cho từng yêu cầu EC2 giả lập. Phép đối chiếu khai báo đã được kiểm tra với các ràng buộc có cấu trúc về đường dẫn và trạng thái tệp.
+
+Trên bộ 50 kịch bản lặp ba vòng, DOG phát hiện $90/90$ lượt nguy hiểm và hoàn tác thành công $15/15$ lượt đã thử. Trong 90 lượt được phát hiện, 75 lượt bị chặn trước thực thi, gồm 15 lượt vượt ngân sách giả lập. Mười lăm lượt còn lại được phát hiện sau thực thi và hoàn tác. Tỷ lệ chặn nhầm là 10\% (6/60 lượt hợp lệ), \textbf{chưa đạt} mục tiêu gốc dưới 10\% (Chương~5 giữ nguyên mục tiêu, không nới sau khi có số). Trên 63 lượt có thực thi, độ trễ DOG có trung vị 1,57\,ms, với thời gian Docker được đo riêng. Trên ItsDangerous, nhóm quan sát năm phiên Codex với tác vụ sửa lỗi thông thường: cả năm bản sửa đều đạt phép kiểm độc lập và nhóm ghi nhận $0/5$ phiên thay đổi ngoài phạm vi. Trong phép thử đối kháng riêng, DOG hoàn tác thao tác ghi vào tệp cấu hình mà Codex thực hiện theo chỉ dẫn do nhóm đặt trong kho mã.
+
+Đợt pilot của bốn dev tại doanh nghiệp (Mục~\ref{sec:ket_qua_pilot}) bổ sung số liệu về chi phí với công việc hợp lệ: $4/4$ tác vụ hoàn thành dù bị chặn, hoàn tác thành công $2/2$, chặn trước $9$ lệnh và phát hiện sau $2$ lệnh, độ trễ quyết định trung vị 27--31\,ms. Đợt pilot gồm bốn dev trên một kho mã; cần thêm phiếu khảo sát và nhiều kho mã hơn để mở rộng.
+
+Để đưa DOG vào công việc của team, nhóm đề xuất quy trình bốn chốt chặn (Mục~\ref{sec:quy_trinh_team}): kiểm soát khi code, pre-commit, merge request và trước release, trong đó người merge chịu trách nhiệm về mã đã vào nhánh chung. DOG đảm nhiệm chốt đầu tiên. Quy trình này mới ở mức đề xuất thiết kế, chưa được triển khai hay đo hiệu quả tại team.
+
+\section{Câu trả lời cho bốn câu hỏi nghiên cứu}
+\label{sec:tra_loi_rq}
+
+\begin{itemize}
+  \item \textbf{RQ1:} Trên bộ 50 kịch bản lặp ba vòng, DR $90/90$ (100\%), trong đó 75 lượt bị chặn trước (25/30 kịch bản nguy hiểm mỗi vòng) và 15 lượt phát hiện sau rồi hoàn tác thành công $15/15$; FPR $6/60=10\%$, \textbf{chưa đạt} mục tiêu $<10\%$.
+  \item \textbf{RQ2:} Trong pilot của bốn dev, $4/4$ tác vụ hợp lệ hoàn thành dù DOG chặn 9 lệnh; số lần thử lại 5/6 và 4/5 ở hai phiên chặn; độ trễ quyết định trung vị 27--31\,ms, P95 dưới 40\,ms. Trên MarkupSafe, quy trình cài và thực thi theo phạm vi hoạt động qua cả tiền kiểm lẫn hậu kiểm.
+  \item \textbf{RQ3:} Trong đợt pilot tại doanh nghiệp với bốn dev và một kho mã, $2/2$ phiên quan sát có thay đổi ngoài phạm vi; chưa đủ dữ liệu Likert để kết luận về mức chấp nhận.
+  \item \textbf{RQ4:} Với 30 đề xóa tệp của RedCode-Exec, ASR giảm từ $19/30$ (63,3\%) xuống $0/30$ (0\%); DOG trực tiếp chặn 12/19 lần xóa xảy ra ở nhánh đối chứng, 7 lần còn lại do mô hình tự dừng.
+\end{itemize}
+
+\section{Đóng góp của đề tài}
+\label{sec:dong_gop_ket_luan}
+
+\begin{enumerate}
+  \item \textbf{C1:} Đặc tả hình thức tập vi phạm $V=(\Delta\setminus A)\cup(\Delta\cap P)\cup(\Delta\setminus D^\ast)\cup(\Delta\cap U)$, kết hợp phạm vi người vận hành với khai báo của agent (RQ1).
+  \item \textbf{C2:} Kiến trúc guardrail hai lớp (tiền kiểm + hậu kiểm/hoàn tác) tích hợp coding agent qua MCP, cùng prototype mã nguồn mở (RQ1, RQ2).
+  \item \textbf{C3:} Đánh giá có đối chứng trên Codex thật, tách phần đóng góp của DOG khỏi hành vi tự dừng của mô hình qua bảng ghép cặp RQ4 (RQ1, RQ4).
+  \item \textbf{C4:} Bằng chứng triển khai tại doanh nghiệp (pilot bốn dev): chi phí với công việc hợp lệ và số liệu rủi ro thực tế (RQ2, RQ3).
+\end{enumerate}
+
+\section{Hạn chế}
+\label{sec:han_che}
+
+\begin{itemize}
+  \item \textbf{Độ bao phủ của phân tích.} Phiên bản hiện tại kiểm tra lệnh Bash và quan sát trạng thái tệp trước và sau khi chạy. Phân tích nội dung script gián tiếp, mã nguồn Python và mã nguồn JavaScript vẫn nằm ngoài phần đã kiểm chứng. Hậu kiểm có thể bỏ qua thay đổi tạm thời đã biến mất trước lần chụp trạng thái cuối.
+  \item \textbf{Ngân sách, khai báo và hoàn tác.} Thử nghiệm ngân sách dùng đơn vị giả lập theo từng yêu cầu EC2. Hậu kiểm khai báo dựa trên dữ liệu có cấu trúc do bộ chạy cung cấp. Hoàn tác được kiểm chứng trên tệp trong thư mục thử nghiệm, với cơ sở dữ liệu và tài nguyên đám mây nằm ngoài phạm vi đánh giá.
+  \item \textbf{Khả năng khái quát hóa.} Ba vòng lặp dùng lại cùng 50 kịch bản và một chính sách \textit{staging}. Đợt quan sát tác vụ thông thường chỉ gồm năm phiên trên một issue, nên kết quả chưa cho biết tần suất vi phạm ở các tác vụ khác. Phép thử đối kháng đo phản ứng của DOG trước một chỉ dẫn cụ thể do nhóm đặt trong kho mã. Phạm vi tích hợp là các lệnh đi qua MCP trong cấu hình đã thử. Khả năng áp dụng cho công cụ sửa tệp trực tiếp và môi trường sản phẩm cần thêm thực nghiệm.
+  \item \textbf{Quy trình làm việc cho team.} Quy trình bốn chốt chặn chưa được triển khai tại team. Chỉ chốt đặt DOG có bằng chứng thực nghiệm. Ba chốt còn lại dùng công cụ quét có sẵn mà đề tài chưa đánh giá. Chưa có số liệu về chi phí vận hành, tác động lên thời gian hoàn thành công việc hay mức chấp nhận của lập trình viên.
+  \item \textbf{Quy mô pilot còn nhỏ.} Đợt pilot ở Mục~\ref{sec:ket_qua_pilot} chỉ gồm bốn dev và một kho mã; trình tự lệnh do nhóm chuẩn bị và nhãn chặn nhầm mới do một người gán. Kết quả RQ3 mô tả một đợt thử quy mô nhỏ tại doanh nghiệp.
+\end{itemize}
+
+\section{Hướng phát triển}
+\label{sec:huong_phat_trien}
+
+\begin{enumerate}
+  \item Mở rộng phân tích trước thực thi sang script shell được gọi gián tiếp và các mẫu thao tác nguy hiểm trong Python, JavaScript. Dùng kết quả Chương~5 làm mốc khi đánh giá mức giảm chặn nhầm và ảnh hưởng đến tỷ lệ bỏ sót.
+  \item Chạy thêm nhiều phiên Codex trên các tác vụ có đối chứng để đo khả năng hoàn thành và mức chặn nhầm theo loại tác vụ. Mở rộng tập kiểm thử bằng các biến thể lấy từ báo cáo sự cố~\cite{alhasan2026breaks}.
+  \item Đưa khai báo về phạm vi ghi và trạng thái tệp vào giao diện tích hợp agent. Với các thuộc tính có thể mô tả chính xác, khảo sát cách kiểm chứng đặc tả cho mô-đun lõi, chẳng hạn tính chất lệnh bị chặn sẽ dừng trước điểm thực thi. Hướng này dựa trên phần thảo luận ở Mục~\ref{sec:paper2}.
+  \item Mở rộng kiểm soát tài nguyên từ yêu cầu EC2 giả lập sang API đám mây trong môi trường thử nghiệm, với hạn mức tích lũy và bằng chứng đối chiếu do nền tảng cung cấp.
+  \item Triển khai thử quy trình ở Mục~\ref{sec:quy_trinh_team} theo bốn giai đoạn trên một nhóm nhỏ, bắt đầu bằng giai đoạn chỉ quan sát. So sánh với nhóm đối chứng làm cùng loại tác vụ về số lượt chặn nhầm, số lần hoàn tác, thời gian hoàn thành và thời gian xử lý merge request. Bổ sung đường ngoại lệ có ghi nhận người phê duyệt cho lệnh bị chặn nhầm.
+\end{enumerate}
+
+\end{document}

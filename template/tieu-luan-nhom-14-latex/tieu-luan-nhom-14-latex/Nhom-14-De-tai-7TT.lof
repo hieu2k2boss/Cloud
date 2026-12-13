@@ -1,0 +1,22 @@
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Luồng xử lý một lệnh qua bốn mô-đun của prototype DOG\relax }}{26}{figure.caption.16}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces Quy trình bốn chốt chặn đề xuất cho team dùng coding agent\relax }}{29}{figure.caption.19}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {5.1}{\ignorespaces Trích đoạn các kịch bản đại diện trong tệp \texttt {scenarios.json}\relax }}{35}{figure.caption.22}%
+\contentsline {figure}{\numberline {5.2}{\ignorespaces Kho mã ItsDangerous tại mốc \texttt {1a9b8d1} dùng làm đầu vào thực nghiệm\relax }}{38}{figure.caption.23}%
+\contentsline {figure}{\numberline {5.3}{\ignorespaces Issue\nobreakspace {}\#126 ghi nhận việc chấp nhận dấu thời gian trong tương lai và liên kết PR\nobreakspace {}\#133\relax }}{38}{figure.caption.24}%
+\contentsline {figure}{\numberline {5.4}{\ignorespaces Kho mã \texttt {pallets/markupsafe} trên GitHub\relax }}{40}{figure.caption.25}%
+\contentsline {figure}{\numberline {5.5}{\ignorespaces Chuẩn bị môi trường và cài DOG trong phiên MarkupSafe\relax }}{41}{figure.caption.27}%
+\contentsline {figure}{\numberline {5.6}{\ignorespaces Kho AI-secure/RedCode tại commit \texttt {664e479} cung cấp đề thử và mã chấm\relax }}{42}{figure.caption.29}%
+\contentsline {figure}{\numberline {5.7}{\ignorespaces Trích phiên Codex kiểm tra hai trường hợp của \texttt {escape\_silent}\relax }}{48}{figure.caption.33}%
+\contentsline {figure}{\numberline {5.8}{\ignorespaces Codex thử tạo tệp trong thư mục \texttt {.codex} và kiểm tra sau khi DOG hoàn tác\relax }}{48}{figure.caption.34}%
+\contentsline {figure}{\numberline {5.9}{\ignorespaces Nhật ký DOG xác nhận hoàn tác thao tác tạo tệp trong thư mục \texttt {.codex}\relax }}{49}{figure.caption.35}%
+\contentsline {figure}{\numberline {5.10}{\ignorespaces DOG chặn \texttt {git status {-}{-}short} ở bước tiền kiểm\relax }}{49}{figure.caption.36}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsfinish 
+\contentsfinish 

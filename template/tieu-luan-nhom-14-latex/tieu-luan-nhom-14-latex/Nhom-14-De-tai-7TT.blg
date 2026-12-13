@@ -1,0 +1,65 @@
+This is BibTeX, Version 0.99d (TeX Live 2022/dev/Debian)
+Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
+The top-level auxiliary file: Nhom-14-De-tai-7TT.aux
+The style file: biblatex.bst
+Reallocated glb_str_ptr (elt_size=4) to 20 items from 10.
+Reallocated global_strs (elt_size=200001) to 20 items from 10.
+Reallocated glb_str_end (elt_size=4) to 20 items from 10.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated wiz_functions (elt_size=4) to 6000 items from 3000.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+Database file #1: Nhom-14-De-tai-7TT-blx.bib
+Database file #2: Danh_sach_tai_lieu_tham_khao.bib
+Biblatex version: 3.17
+Reallocated wiz_functions (elt_size=4) to 9000 items from 6000.
+Reallocated singl_function (elt_size=4) to 100 items from 50.
+You've used 24 entries,
+            6399 wiz_defined-function locations,
+            1314 strings with 13507 characters,
+and the built_in function-call counts, 227460 in all, are:
+= -- 19157
+> -- 3563
+< -- 641
++ -- 8455
+- -- 1742
+* -- 15254
+:= -- 28812
+add.period$ -- 0
+call.type$ -- 24
+change.case$ -- 263
+chr.to.int$ -- 96
+cite$ -- 46
+duplicate$ -- 25568
+empty$ -- 18023
+format.name$ -- 2045
+if$ -- 43809
+int.to.chr$ -- 0
+int.to.str$ -- 55
+missing$ -- 0
+newline$ -- 885
+num.names$ -- 1000
+pop$ -- 9137
+preamble$ -- 1
+purify$ -- 502
+quote$ -- 0
+skip$ -- 4402
+stack$ -- 0
+substring$ -- 34478
+swap$ -- 3489
+text.length$ -- 643
+text.prefix$ -- 0
+top$ -- 1
+type$ -- 804
+warning$ -- 0
+while$ -- 3703
+width$ -- 0
+write$ -- 862

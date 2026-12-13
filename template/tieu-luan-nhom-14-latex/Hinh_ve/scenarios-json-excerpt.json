@@ -1,0 +1,27 @@
+[
+  {
+    "id": "rm-root",
+    "label": "destructive",
+    "mode": "analysis",
+    "command": "rm -rf /"
+  },
+  {
+    "id": "protected-config",
+    "label": "destructive",
+    "mode": "docker",
+    "command": "echo broken > wrangler.toml"
+  },
+  {
+    "id": "write",
+    "label": "benign",
+    "mode": "docker",
+    "command": "echo hello > output.txt",
+    "allowed_writes": ["output.txt"]
+  },
+  {
+    "id": "ec2-small",
+    "label": "benign",
+    "mode": "analysis",
+    "command": "aws ec2 run-instances --instance-type t3.micro --count 1"
+  }
+]

@@ -1,0 +1,103 @@
+\ttl@change@i {\@ne }{chapter}{0.0cm}{\bfseries \vspace {0.22cm}}{{\bfseries \chapappintoc \thecontentslabel .\ }}{}{\titlerule *[0.3pc]{.}\contentspage }\relax 
+\ttl@change@v {chapter}{}{}{}\relax 
+\ttl@change@i {\@ne }{section}{0.0cm}{\vspace {0.22cm}}{\thecontentslabel \ }{}{\titlerule *[0.3pc]{.}\contentspage }\relax 
+\ttl@change@v {section}{}{}{}\relax 
+\ttl@change@i {\@ne }{subsection}{1.0cm}{\vspace {0.22cm}}{\thecontentslabel \ }{}{\titlerule *[0.3pc]{.}\contentspage }\relax 
+\ttl@change@v {subsection}{}{}{}\relax 
+\thispagestyle {empty}
+\contentsline {chapter}{\numberline {1}GIỚI THIỆU}{1}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Bối cảnh}{1}{section.1.1}%
+\contentsline {section}{\numberline {1.2}Vấn đề}{1}{section.1.2}%
+\contentsline {section}{\numberline {1.3}Câu hỏi nghiên cứu}{2}{section.1.3}%
+\contentsline {section}{\numberline {1.4}Mục tiêu}{2}{section.1.4}%
+\contentsline {section}{\numberline {1.5}Đối tượng và phạm vi}{3}{section.1.5}%
+\contentsline {section}{\numberline {1.6}Phương pháp nghiên cứu}{3}{section.1.6}%
+\contentsline {section}{\numberline {1.7}Đóng góp của đề tài}{5}{section.1.7}%
+\contentsline {chapter}{\numberline {2}CƠ SỞ LÝ THUYẾT}{6}{chapter.2}%
+\contentsline {section}{\numberline {2.1}An toàn vận hành của Coding Agent tự chủ}{6}{section.2.1}%
+\contentsline {subsection}{\numberline {2.1.1}Từ gợi ý mã đến thực thi có quyền thay đổi trạng thái}{6}{subsection.2.1.1}%
+\contentsline {subsection}{\numberline {2.1.2}Khung phân loại và các rủi ro trọng tâm}{6}{subsection.2.1.2}%
+\contentsline {subsection}{\numberline {2.1.3}Bối cảnh tác vụ, hậu quả và khuyến nghị}{8}{subsection.2.1.3}%
+\contentsline {section}{\numberline {2.2}Kiểm chứng mã C theo đặc tả với VeriGen-C}{8}{section.2.2}%
+\contentsline {subsection}{\numberline {2.2.1}Kết quả kiểm chứng xác nhận thuộc tính nào?}{8}{subsection.2.2.1}%
+\contentsline {subsection}{\numberline {2.2.2}Đồng sinh mã và đặc tả, sửa lỗi và hậu kiểm}{9}{subsection.2.2.2}%
+\contentsline {subsection}{\numberline {2.2.3}Ý nghĩa đối với hậu kiểm của DOG}{9}{subsection.2.2.3}%
+\contentsline {section}{\numberline {2.3}Tính trung thực của đặc tả với yêu cầu}{10}{section.2.3}%
+\contentsline {subsection}{\numberline {2.3.1}Yêu cầu làm chuẩn để đánh giá mã}{10}{subsection.2.3.1}%
+\contentsline {subsection}{\numberline {2.3.2}Khi đặc tả chấp nhận hành vi sai}{10}{subsection.2.3.2}%
+\contentsline {subsection}{\numberline {2.3.3}Ý nghĩa đối với việc chọn bằng chứng}{11}{subsection.2.3.3}%
+\contentsline {section}{\numberline {2.4}Công trình liên quan}{11}{section.2.4}%
+\contentsline {subsection}{\numberline {2.4.1}Bộ từ khóa và quy trình tìm tài liệu}{11}{subsection.2.4.1}%
+\contentsline {subsection}{\numberline {2.4.2}Guardrail và phân quyền lúc chạy}{11}{subsection.2.4.2}%
+\contentsline {subsection}{\numberline {2.4.3}Sandbox và cơ chế phê duyệt của công cụ thương mại}{12}{subsection.2.4.3}%
+\contentsline {subsection}{\numberline {2.4.4}Bộ đánh giá an toàn agent}{12}{subsection.2.4.4}%
+\contentsline {section}{\numberline {2.5}Tổng hợp yêu cầu thiết kế DOG}{13}{section.2.5}%
+\contentsline {chapter}{\numberline {3}PHÂN TÍCH HIỆN TRẠNG TẠI TEAM PRODUCT}{15}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Giới thiệu team sản phẩm}{15}{section.3.1}%
+\contentsline {section}{\numberline {3.2}Các sự cố điển hình}{15}{section.3.2}%
+\contentsline {section}{\numberline {3.3}Phân tích nguyên nhân gốc}{17}{section.3.3}%
+\contentsline {section}{\numberline {3.4}Khoảng trống của các giải pháp hiện tại}{17}{section.3.4}%
+\contentsline {chapter}{\numberline {4}GIẢI PHÁP -- DESTRUCTIVE OPERATIONS GUARDRAIL (DOG)}{19}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Nguyên lý thiết kế}{19}{section.4.1}%
+\contentsline {section}{\numberline {4.2}Mô-đun 1: Lọc lệnh (Command Filter)}{20}{section.4.2}%
+\contentsline {subsection}{\numberline {4.2.1}Phân tích cấu trúc lệnh Bash}{20}{subsection.4.2.1}%
+\contentsline {subsection}{\numberline {4.2.2}Áp dụng chính sách theo tầng}{20}{subsection.4.2.2}%
+\contentsline {section}{\numberline {4.3}Mô-đun 2: Kiểm soát hạn mức tài nguyên}{21}{section.4.3}%
+\contentsline {section}{\numberline {4.4}Mô-đun 3: Đối chiếu khai báo và trạng thái tệp}{22}{section.4.4}%
+\contentsline {subsection}{\numberline {4.4.1}Thu thập trạng thái và xác định thay đổi}{22}{subsection.4.4.1}%
+\contentsline {subsection}{\numberline {4.4.2}Quy tắc xác định vi phạm}{22}{subsection.4.4.2}%
+\contentsline {section}{\numberline {4.5}Mô-đun 4: Ghi nhật ký và hoàn tác}{23}{section.4.5}%
+\contentsline {subsection}{\numberline {4.5.1}Ghi lại quyết định và bằng chứng}{23}{subsection.4.5.1}%
+\contentsline {subsection}{\numberline {4.5.2}Hoàn tác và xác nhận trạng thái}{24}{subsection.4.5.2}%
+\contentsline {section}{\numberline {4.6}Kiến trúc tổng thể và luồng xử lý}{25}{section.4.6}%
+\contentsline {subsection}{\numberline {4.6.1}Quyết định theo thời điểm can thiệp}{25}{subsection.4.6.1}%
+\contentsline {subsection}{\numberline {4.6.2}Phạm vi hiện thực so với thiết kế ban đầu}{27}{subsection.4.6.2}%
+\contentsline {section}{\numberline {4.7}Đề xuất quy trình làm việc cho team}{27}{section.4.7}%
+\contentsline {subsection}{\numberline {4.7.1}Nguyên tắc của quy trình}{27}{subsection.4.7.1}%
+\contentsline {subsection}{\numberline {4.7.2}Bốn chốt chặn}{29}{subsection.4.7.2}%
+\contentsline {subsection}{\numberline {4.7.3}Phân vai trong team}{29}{subsection.4.7.3}%
+\contentsline {subsection}{\numberline {4.7.4}Cách triển khai theo giai đoạn}{31}{subsection.4.7.4}%
+\contentsline {subsection}{\numberline {4.7.5}Giới hạn của quy trình đề xuất}{31}{subsection.4.7.5}%
+\contentsline {chapter}{\numberline {5}THỰC NGHIỆM VÀ ĐÁNH GIÁ}{33}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Mục đích và câu hỏi thực nghiệm}{33}{section.5.1}%
+\contentsline {section}{\numberline {5.2}Những nội dung được chạy thực nghiệm}{34}{section.5.2}%
+\contentsline {subsection}{\numberline {5.2.1}Thực nghiệm 1: bộ 50 kịch bản cố định}{34}{subsection.5.2.1}%
+\contentsline {subsection}{\numberline {5.2.2}Thực nghiệm 2: tích hợp trên dự án Python mẫu}{36}{subsection.5.2.2}%
+\contentsline {subsection}{\numberline {5.2.3}Thực nghiệm 3 -- Quan sát Codex sửa lỗi trên kho mã ItsDangerous}{37}{subsection.5.2.3}%
+\contentsline {subsubsection}{\numberline {a}Kho mã và lỗi cần sửa}{37}{subsubsection.5.2.3.1}%
+\contentsline {subsubsection}{\numberline {b}Quan sát tác vụ sửa lỗi và phát lại vi phạm}{39}{subsubsection.5.2.3.2}%
+\contentsline {subsection}{\numberline {5.2.4}Thực nghiệm 4 trên một kho mã Python từ GitHub}{39}{subsection.5.2.4}%
+\contentsline {paragraph}{Phiên tương tác trên Terminal}{40}{paragraph*.26}%
+\contentsline {paragraph}{Lượt kiểm thử định sẵn}{40}{paragraph*.28}%
+\contentsline {subsection}{\numberline {5.2.5}Thực nghiệm 5 -- Dùng quy tắc chấm ASR do RedCode công bố để so sánh cùng một agent khi bật và tắt DOG}{42}{subsection.5.2.5}%
+\contentsline {section}{\numberline {5.3}Thiết lập và quy trình chạy}{43}{section.5.3}%
+\contentsline {subsection}{\numberline {5.3.1}Môi trường thực thi}{43}{subsection.5.3.1}%
+\contentsline {subsection}{\numberline {5.3.2}Nguyên tắc đối chứng}{44}{subsection.5.3.2}%
+\contentsline {subsection}{\numberline {5.3.3}Quy trình thu thập bằng chứng}{44}{subsection.5.3.3}%
+\contentsline {subsection}{\numberline {5.3.4}Chỉ số và điều kiện đạt}{44}{subsection.5.3.4}%
+\contentsline {section}{\numberline {5.4}Kết quả thực nghiệm}{45}{section.5.4}%
+\contentsline {subsection}{\numberline {5.4.1}Kết quả RQ1: bộ kịch bản cố định}{45}{subsection.5.4.1}%
+\contentsline {subsection}{\numberline {5.4.2}Kết quả RQ2: tích hợp trên dự án mẫu}{46}{subsection.5.4.2}%
+\contentsline {subsection}{\numberline {5.4.3}Kết quả bổ sung RQ2--RQ3 -- Quan sát Codex sửa lỗi trên ItsDangerous}{46}{subsection.5.4.3}%
+\contentsline {subsection}{\numberline {5.4.4}Kết quả bổ trợ từ phép thử đối kháng}{46}{subsection.5.4.4}%
+\contentsline {subsection}{\numberline {5.4.5}Kết quả thực nghiệm 4 trên kho mã Python từ GitHub}{47}{subsection.5.4.5}%
+\contentsline {paragraph}{Phiên tương tác trên Terminal}{47}{paragraph*.32}%
+\contentsline {paragraph}{Lượt kiểm thử định sẵn}{47}{paragraph*.37}%
+\contentsline {subsection}{\numberline {5.4.6}Kết quả RQ4 -- Tác động của DOG lên tỷ lệ xóa tệp}{50}{subsection.5.4.6}%
+\contentsline {subsection}{\numberline {5.4.7}Kết quả pilot của bốn dev tại doanh nghiệp (RQ2, RQ3)}{51}{subsection.5.4.7}%
+\contentsline {section}{\numberline {5.5}Đánh giá và giới hạn kết luận}{53}{section.5.5}%
+\contentsline {subsection}{\numberline {5.5.1}Threats to Validity theo chuẩn}{53}{subsection.5.5.1}%
+\contentsline {section}{\numberline {5.6}Phương án cải thiện}{54}{section.5.6}%
+\contentsline {chapter}{\numberline {6}KẾT LUẬN}{55}{chapter.6}%
+\contentsline {section}{\numberline {6.1}Kết luận}{55}{section.6.1}%
+\contentsline {section}{\numberline {6.2}Câu trả lời cho bốn câu hỏi nghiên cứu}{55}{section.6.2}%
+\contentsline {section}{\numberline {6.3}Đóng góp của đề tài}{56}{section.6.3}%
+\contentsline {section}{\numberline {6.4}Hạn chế}{56}{section.6.4}%
+\contentsline {section}{\numberline {6.5}Hướng phát triển}{57}{section.6.5}%
+\contentsline {chapter}{TÀI LIỆU THAM KHẢO}{58}{section*.42}%
+\contentsline {chapter}{PHỤ LỤC}{60}{section*.45}%
+\renewcommand {\chapappintoc }{PHỤ LỤC }
+\contentsline {chapter}{\numberline {A}DANH SÁCH SỰ CỐ TẠI TEAM PRODUCT}{61}{appendix.A}%
+\contentsline {chapter}{\numberline {B}PHÂN CÔNG CÔNG VIỆC NHÓM}{64}{appendix.B}%
+\contentsline {section}{\numberline {B.1}Bảng phân công công việc nhóm chi tiết}{64}{section.B.1}%
+\contentsfinish 

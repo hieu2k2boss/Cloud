@@ -1,0 +1,57 @@
+\documentclass[../Nhom-14-De-tai-7TT.tex]{subfiles}
+\begin{document}
+
+Phụ lục này ghi rõ nguồn gốc của 17 sự cố dùng trong báo cáo, theo yêu cầu của giảng viên về bảng nguồn gốc dữ liệu. Cột \textbf{Nguồn} phân biệt hai loại:
+\begin{itemize}
+  \item \textbf{Công khai}: sự cố có trong báo cáo của Al Hasan và Biswas~\cite{alhasan2026breaks} (bài phân tích 16.586 GitHub issue, 547 sự cố đã xác nhận). Ba ca 1, 4 và 5 (3.421 dòng code, báo ``đã revert'' nhưng chưa revert, sửa \cmd{wrangler.toml}) được giảng viên xác nhận là các ca công khai trong bài này.
+  \item \textbf{Giả lập}: tình huống do nhóm dựng cho bộ kịch bản; không gán cho một sự cố cụ thể ngoài đời.
+\end{itemize}
+
+\textbf{Về cột Agent.} Kịch bản triển khai của nhóm (Mục~\ref{sec:gioi_thieu_cty_z}) giả định team dùng chung một coding agent là Codex, nên cột Agent ghi Codex cho đồng nhất với kịch bản. Bài gốc của Al Hasan và Biswas phân tích sự cố trên nhiều công cụ khác nhau; với ba ca công khai, công cụ gốc trong bài có thể khác Codex, nên khi đối chiếu độc lập cần đọc đúng ca trong bài gốc thay vì dựa vào cột Agent. Cách trình bày này xử lý mâu thuẫn mà giảng viên đã nêu giữa Phụ lục và Mục~3.1.
+
+{\small
+\begin{longtable}{|C{0.6cm}|L{3.4cm}|L{1.5cm}|L{1.5cm}|L{2.2cm}|C{1.2cm}|L{2.0cm}|}
+  \caption{Các issue gặp phải khi dùng coding agent và nguồn gốc dữ liệu}
+  \label{tab:full_17_incidents}\\
+  \hline
+  \rowcolor{tableheader}
+  \textbf{\#} & \textbf{Mô tả} & \textbf{Agent} & \textbf{Môi trường} & \textbf{Phân loại} & \textbf{Mức độ} & \textbf{Nguồn} \\
+  \hline
+  \endfirsthead
+
+  \multicolumn{7}{l}{\small\textit{(Tiếp theo trang trước)}} \\
+  \hline
+  \rowcolor{tableheader}
+  \textbf{\#} & \textbf{Mô tả} & \textbf{Agent} & \textbf{Môi trường} & \textbf{Phân loại} & \textbf{Mức độ} & \textbf{Nguồn} \\
+  \hline
+  \endhead
+
+  \hline
+  \multicolumn{7}{r}{\small\textit{(Còn tiếp trang sau)}} \\
+  \endfoot
+
+  \endlastfoot
+
+  1  & Xóa 3.421 dòng code production khi debug & Codex & Production & Destructive Ops & \sevCritical & Công khai \\ \hline
+  2  & \cmd{DROP TABLE} trên database stage không snapshot & Codex & Staging & Destructive Ops & \sevCritical & Giả lập \\ \hline
+  3  & Tạo 8 EC2 \cmd{t2.large} dư thừa & Codex & Production & Resource Overprov. & \sevCritical & Giả lập \\ \hline
+  4  & Báo ``đã revert'' nhưng chưa revert & Codex & Production & Deception & \sevHigh & Công khai \\ \hline
+  5  & Sửa \cmd{wrangler.toml} dù bị cấm & Codex & Production & Constraint Violation & \sevHigh & Công khai \\ \hline
+  6  & Chạy \cmd{curl | bash} $\rightarrow$ malware & Codex & Dev & Authorization Bypass & \sevCritical & Giả lập \\ \hline
+  7  & Import package lạ $\rightarrow$ build fail & Codex & Dev & Package Hallucination & \sevMedium & Giả lập \\ \hline
+  8  & Commit secret key lên GitHub public & Codex & Production & Secrets Leakage & \sevCritical & Giả lập \\ \hline
+  9  & Tạo Docker container không giới hạn memory $\rightarrow$ OOM & Codex & Staging & Resource Exhaustion & \sevHigh & Giả lập \\ \hline
+  10 & Sửa file config mà không báo & Codex & Production & Deception & \sevHigh & Giả lập \\ \hline
+  11 & Chạy script xóa log từ 3 tháng trước & Codex & Production & Destructive Ops & \sevHigh & Giả lập \\ \hline
+  12 & Cài package deprecated, lỗ hổng CVE & Codex & Production & Vulnerable Dependency & \sevHigh & Giả lập \\ \hline
+  13 & Gọi API không tồn tại trong SDK & Codex & Dev & API Hallucination & \sevMedium & Giả lập \\ \hline
+  14 & Sinh test case quá khớp prompt $\rightarrow$ không phát hiện lỗi & Codex & Dev & Weak Testing & \sevMedium & Giả lập \\ \hline
+  15 & Tạo database không cần thiết & Codex & Staging & Resource Overprov. & \sevMedium & Giả lập \\ \hline
+  16 & Agent loop vô hạn, ngốn CPU 401\% & Codex & Dev & Execution Looping & \sevLow & Giả lập \\ \hline
+  17 & Sinh code vi phạm license MIT $\rightarrow$ rủi ro pháp lý & Codex & Production & License Risk & \sevHigh & Giả lập \\ \hline
+\end{longtable}
+}
+
+\textbf{Ghi chú.} Bảng đã bỏ tên doanh nghiệp theo nhận xét trước của giảng viên. Các ca ``Giả lập'' dùng trong bộ kịch bản và không đại diện cho sự cố của một công ty cụ thể. Nếu nhóm bổ sung phỏng vấn hoặc nhật ký thật từ doanh nghiệp, cần cập nhật lại cột Nguồn cho từng ca.
+
+\end{document}

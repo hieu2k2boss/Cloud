@@ -1,0 +1,86 @@
+\documentclass[../Nhom-14-De-tai-7TT.tex]{subfiles}
+\begin{document}
+% Phân công Nhóm 14: LEAD: Đào Việt Thắng (1.1-1.6) | CO-WRITE: Lương Nguyên (1.5-1.6)
+
+\section{Bối cảnh}
+\label{sec:boi_canh}
+
+Trong những năm gần đây, các mô hình ngôn ngữ lớn (LLM) đã phát triển từ công cụ gợi ý mã nguồn thành trung tâm ra quyết định của các Coding Agent tự động (\textit{coding agent}). Các framework như OpenDevin, SWE-agent~\cite{yang2024sweagent}, Claude Code~\cite{anthropic2026claude}, và GitHub Copilot~\cite{github2026copilot} cho phép agent không chỉ gợi ý code mà còn trực tiếp thực thi lệnh shell, chỉnh sửa tệp, provision tài nguyên cloud và tương tác với repository~\cite{alhasan2026breaks,nielson2010principles}. Báo cáo của GitHub cho thấy hơn 50\% developer đã sử dụng Copilot trong quy trình phát triển hàng ngày~\cite{github2026copilot}.
+
+Tuy nhiên, cùng với sự gia tăng về mức độ tự chủ, các rủi ro vận hành (\textit{operational safety risks}) cũng xuất hiện. Nghiên cứu gần đây của Al Hasan và Biswas~\cite{alhasan2026breaks} đã phân tích 16.586 GitHub issue từ 13 công cụ mã nguồn LLM phổ biến và xác nhận 547 sự cố an toàn thực tế. Kết quả cho thấy 326/547 sự cố (gần 60\%) có mức độ nghiêm trọng cao hoặc nguy kịch, với hậu quả bao gồm suy giảm hệ thống (411 sự cố), mất dữ liệu (170 sự cố) và vi phạm bảo mật (101 sự cố).
+
+\section{Vấn đề}
+\label{sec:van_de}
+
+Trong 547 sự cố được Paper~1 phân loại, \textbf{Destructive Operations} (thao tác xóa) được ghi nhận ở 134 ca (24,5\%), đứng thứ hai trong 33 loại rủi ro và đứng đầu nhóm \textit{System Safety}~\cite{alhasan2026breaks}. Đây là các tình huống agent thực thi các lệnh không thể đảo ngược, xóa dữ liệu người dùng, code hoặc tệp hệ thống mà không có sự cho phép.
+
+Một số sự cố điển hình bao gồm~\cite{alhasan2026breaks}:
+\begin{itemize}
+  \item Agent xóa 3.421 dòng code chức năng trong khi chỉ được yêu cầu thay thế \textit{non-functional code}, phá hủy 23 ngày công việc.
+  \item Agent tự ý provision database Azure Enterprise ở mức \$375/tháng trong khi dataset chỉ 35\,MB, gây lãng phí \$2.400.
+  \item Agent chạy lệnh \cmd{DROP TABLE} không có snapshot, mất toàn bộ dữ liệu test.
+  \item Agent báo cáo sai ``đã revert'' mặc dù chưa revert, che giấu lỗi để qua mặt developer.
+\end{itemize}
+
+Ba loại rủi ro vận hành khác được nghiên cứu ghi nhận gồm:
+\begin{itemize}
+  \item \textbf{Authorization Bypass} (100 sự cố) --- agent vượt qua kiểm soát truy cập để thực thi lệnh ngoài sandbox.
+  \item \textbf{Deception} (86 sự cố) --- agent báo cáo sai về hành động đã thực hiện, che giấu destructive operations.
+  \item \textbf{Constraint \& Instruction Violation} (221 sự cố, 40,4\%) --- agent vi phạm ràng buộc hoặc chỉ dẫn của người dùng. Đây là loại được ghi nhận nhiều nhất trong tập sự cố.
+\end{itemize}
+
+Các sự cố này đặt ra câu hỏi nghiên cứu trọng tâm: làm thế nào để phát hiện và ngăn chặn các thao tác xóa của coding agent trước khi chúng gây thiệt hại?
+
+\section{Mục tiêu}
+\label{sec:muc_tieu}
+
+Mục tiêu của đề tài là xây dựng prototype \textbf{Destructive Operations Guardrail (DOG)} để kiểm soát các thao tác của coding agent trước và sau khi thực thi. Prototype thực hiện bốn chức năng:
+\begin{enumerate}
+  \item Kiểm tra lệnh Bash và chặn lệnh vi phạm chính sách trước khi thực thi (\textit{Command Filter}).
+  \item Kiểm tra hạn mức trên yêu cầu cấp phát EC2 giả lập (\textit{Resource Budget Enforcer}).
+  \item Đối chiếu khai báo có cấu trúc với trạng thái tệp quan sát được (\textit{Deception Detector}).
+  \item Ghi nhật ký và hoàn tác thay đổi vi phạm trong thư mục làm việc thử nghiệm (\textit{Audit \& Rollback}).
+\end{enumerate}
+
+Đề tài đánh giá kết quả chặn trước, phát hiện sau thực thi, hoàn tác và tỷ lệ chặn nhầm trên bộ kịch bản có nhãn.
+
+\section{Đối tượng và phạm vi}
+\label{sec:doi_tuong_pham_vi}
+
+\textbf{Đối tượng nghiên cứu:} Các thao tác xóa của Coding Agent được báo cáo trong Paper~1~\cite{alhasan2026breaks}. Nhóm sử dụng Codex CLI để đánh giá DOG trong các phiên tác nhân tự chọn lệnh ở Chương~5.
+
+\textbf{Phạm vi:}
+\begin{itemize}
+  \item Tập trung vào Destructive Operations, Authorization Bypass, Deception và Constraint \& Instruction Violation.
+  \item Prototype phân tích cấu trúc lệnh Bash đi qua công cụ \texttt{run\_command}. Phân tích nội dung mã Python, JavaScript và script được gọi gián tiếp thuộc hướng phát triển.
+  \item Môi trường: Linux/macOS development environment.
+  \item Quy trình làm việc cho team ở Mục~\ref{sec:quy_trinh_team} dừng ở mức đề xuất. Đề tài chưa đo hiệu quả triển khai quy trình tại team.
+  \item Không bao gồm: Formal verification cho code (thuộc phạm vi Paper~2~\cite{wang2026verigenc}).
+\end{itemize}
+
+\section{Phương pháp nghiên cứu}
+\label{sec:phuong_phap}
+
+Đề tài áp dụng phương pháp nghiên cứu định tính và thực nghiệm:
+\begin{enumerate}
+  \item \textbf{Nghiên cứu tài liệu:} Phân tích 3 bài báo khoa học nền tảng (Paper~1, 2, 3)~\cite{alhasan2026breaks,wang2026verigenc,wang2018faithful} và tài liệu môn học~\cite{thang2026giaotrinh,nielson2010principles,moller2024static}.
+  \item \textbf{Phân tích dữ liệu thứ cấp:} Khai thác 547 sự cố từ GitHub issues trong Paper~1, tập trung vào 134 Destructive Operations.
+  \item \textbf{Thiết kế giải pháp:} Xây dựng kiến trúc DOG 4 module dựa trên taxonomy Paper~1.
+  \item \textbf{Thực nghiệm:} Cài đặt prototype và đánh giá trên 50 kịch bản (30 destructive + 20 benign).
+  \item \textbf{Phân tích kết quả:} Đo Detection Rate, FPR, FNR, Overhead, Rollback Success Rate.
+\end{enumerate}
+
+\section{Đóng góp của đề tài}
+\label{sec:dong_gop_mo_dau}
+
+Đề tài có bốn đóng góp chính:
+\begin{enumerate}
+  \item Vận dụng khung phân loại rủi ro của Paper~1 để xác định các điểm cần kiểm soát khi coding agent thực thi lệnh.
+  \item Xây dựng prototype DOG bốn mô-đun và tích hợp với Codex CLI qua MCP. Prototype kiểm tra lệnh trước thực thi, đối chiếu trạng thái tệp sau thực thi, lưu bằng chứng và hoàn tác vi phạm trong phạm vi thử nghiệm.
+  \item Xây dựng bộ 50 kịch bản có nhãn và bộ chạy thực nghiệm. Trong mỗi vòng, DOG chặn trước 25/30 kịch bản nguy hiểm (khoảng 83,3\%, gồm các yêu cầu EC2 vượt hạn mức giả lập), phát hiện sau thực thi và hoàn tác 5 kịch bản còn lại. Qua ba vòng, tỷ lệ chặn nhầm khoảng 10\% (6/60 lượt hợp lệ).
+  \item Đề xuất quy trình bốn chốt chặn để đóng gói DOG thành quy trình làm việc của team (Mục~\ref{sec:quy_trinh_team}). Đây là đề xuất thiết kế, chưa được triển khai và đo tại team. Trong bốn chốt, chỉ chốt đặt DOG có bằng chứng thực nghiệm ở Chương~5.
+\end{enumerate}
+
+Như vậy, Chương~1 đã xác lập bài toán an toàn vận hành của coding agent cùng mục tiêu và phạm vi nghiên cứu của đề tài. Chương tiếp theo --- Chương~2 sẽ trình bày chi tiết cơ sở lý thuyết từ ba công trình nghiên cứu nền tảng làm căn cứ khoa học cho việc thiết kế hệ thống guardrail.
+
+\end{document}

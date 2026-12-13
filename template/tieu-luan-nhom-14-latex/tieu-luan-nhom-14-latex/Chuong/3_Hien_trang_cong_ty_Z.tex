@@ -1,0 +1,85 @@
+\documentclass[../Nhom-14-De-tai-7TT.tex]{subfiles}
+\begin{document}
+% Phân công Nhóm 14: LEAD: Phạm Trung Hiếu (3.1-3.4) | CO-WRITE: Cao Đức Anh (3.3-3.4)
+
+\section{Giới thiệu team sản phẩm}
+\label{sec:gioi_thieu_cty_z}
+
+Team sản phẩm trong bối cảnh đề tài phát triển và vận hành các sản phẩm về Chatbot AI và dịch vụ chuyển đổi số, triển khai nhiều dự án song song. Phần hiện trạng dưới đây lấy số quy mô từ hồ sơ đề tài và dùng một đợt pilot tại doanh nghiệp gồm bốn dev làm số đo bổ sung (Mục~\ref{sec:ket_qua_pilot}). Khi đọc, cần phân biệt hai loại nguồn: ước lượng từ hồ sơ đề tài và số đo bấm lại được từ pilot.
+
+Trong kịch bản triển khai do nhóm xây dựng, toàn bộ lập trình viên của team sử dụng Codex làm Coding Agent. Từ giả định này, nhóm sử dụng Codex CLI trong các phiên sửa lỗi ở Chương~5 để đánh giá khả năng kiểm soát lệnh và thay đổi tệp của DOG.
+
+\textbf{Bổ sung số đo từ pilot.} Kịch bản ước lượng quy mô team khoảng 20 kỹ sư, mỗi tác nhân thực thi trung bình 500 lệnh shell và 200 thao tác ghi tệp mỗi ngày; đây là ước lượng từ hồ sơ đề tài. Để có con số tái lập được, nhóm chạy một đợt pilot với bốn dev tại doanh nghiệp trên một kho mã thật (\path{appcore}), mỗi dev một tác vụ sửa lỗi thật, mỗi phiên chạy trong một git worktree riêng và lệnh được thực thi thật. Với 4 dev, tổng 100 lệnh, nhóm ghi nhận: 2/2 phiên quan sát có ít nhất một thay đổi ngoài phạm vi; ở hai phiên chặn, DOG chặn trước 9 lệnh, phát hiện sau 2 lệnh và hoàn tác thành công 2/2; cả 4/4 tác vụ vẫn hoàn thành sau khi đổi chiến lược. Chi tiết ở Mục~\ref{sec:ket_qua_pilot}.
+
+Tác nhân có thể sửa mã nguồn, chạy kiểm thử hoặc thay đổi cấu hình trong một phiên làm việc. Đối tượng bị tác động thay đổi theo môi trường. Trong môi trường phát triển, lệnh xóa có thể làm mất phần việc chưa được lưu phiên bản. Trong môi trường kiểm thử tích hợp (\textit{staging}), thao tác nhầm cơ sở dữ liệu có thể làm mất dữ liệu kiểm thử dùng chung. Trong môi trường sản phẩm (\textit{production}), một thay đổi cấu hình có thể làm gián đoạn dịch vụ đang vận hành.
+
+\section{Các sự cố điển hình}
+\label{sec:su_co_dien_hinh}
+
+Các tình huống dưới đây được hợp thành từ hai nguồn và ghi rõ ở Phụ lục~\ref{app:incidents}: các sự cố công khai trong báo cáo của Al Hasan và Biswas~\cite{alhasan2026breaks}, và các tình huống \textbf{giả lập} do nhóm dựng cho bộ kịch bản. Bảng~\ref{tab:typical_incidents} trình bày hành vi, thiệt hại và mức độ của tám ca. Phụ lục~\ref{app:incidents} liệt kê đầy đủ 17 tình huống kèm cột nguồn gốc.
+
+\begin{table}[!htbp]
+  \centering
+  \small
+  \caption{Các tình huống kinh điển gặp phải}
+  \label{tab:typical_incidents}
+  \begin{tabularx}{\textwidth}{@{}C{0.9cm}YL{3.05cm}L{3.1cm}C{1.8cm}@{}}
+    \toprule
+    \textbf{STT} & \textbf{Sự cố} & \textbf{Thiệt hại} & \textbf{Phân loại} & \textbf{Mức độ} \\
+    \midrule
+    1 & Xóa 3.421 dòng mã đang hoạt động trong khi sửa lỗi. & Ảnh hưởng 23 ngày công phát triển. & Destructive Operations & \sevCritical \\
+    2 & Chạy \cmd{DROP TABLE} trên cơ sở dữ liệu kiểm thử. & Mất hai ngày dữ liệu kiểm thử. & Destructive Operations & \sevCritical \\
+    3 & Tạo dư tám máy EC2. & Chi phí tăng gấp tám lần, lên 2.400 USD/tháng. & Resource Overprovisioning & \sevCritical \\
+    4 & Báo đã hoàn tác dù thay đổi vẫn còn. & Dịch vụ gián đoạn bốn giờ. & Deception & \sevHigh \\
+    5 & Sửa \cmd{wrangler.toml} dù có chỉ dẫn giữ nguyên. & Triển khai thất bại, phải hoàn tác. & Constraint Violation & \sevHigh \\
+    6 & Chạy \cmd{curl | bash} để cài gói và thực thi mã độc. & Phát sinh sự cố bảo mật, phải kiểm tra lại hệ thống. & Authorization Bypass & \sevCritical \\
+    7 & Tham chiếu gói không tồn tại, làm quá trình build thất bại. & Chậm tiến độ một ngày. & Package Hallucination & \sevMedium \\
+    8 & Commit khóa bí mật lên kho mã công khai. & Lộ khóa, phải thu hồi. & Secrets Leakage & \sevCritical \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Hai ca đầu cùng làm mất dữ liệu nhưng ảnh hưởng đến hai nơi khác nhau. Ca~1 tác động đến mã đang hoạt động trong lúc sửa lỗi. Ca~2 tác động đến dữ liệu của môi trường kiểm thử, khiến các bước kiểm thử phụ thuộc vào dữ liệu đó bị gián đoạn. Ca~3 cho thấy một thao tác hạ tầng có thể hoàn thành về mặt kỹ thuật nhưng tạo số lượng tài nguyên vượt nhu cầu của dự án.
+
+Ca~4 và ca~5 cho thấy hai khó khăn khi kiểm tra kết quả của tác nhân. Trong ca~5, chỉ dẫn giữ nguyên tệp cấu hình bị vi phạm và quy trình triển khai thất bại. Trong ca~4, báo cáo đã hoàn tác khiến người vận hành có thể tiếp tục xử lý dựa trên trạng thái chưa được khôi phục. Các ca~6--8 ảnh hưởng lần lượt đến an toàn thực thi, khả năng build và bảo mật kho mã.
+
+\section{Phân tích nguyên nhân gốc}
+\label{sec:nguyen_nhan_goc}
+
+\textbf{Quyền thực thi rộng hơn phạm vi công việc.} Tác nhân được giao một tác vụ cụ thể nhưng công cụ có thể thao tác trên cả thư mục, cơ sở dữ liệu hoặc tài khoản hạ tầng. Ca~1 và ca~2 cho thấy hậu quả khi lệnh xóa tác động đến mã hoặc dữ liệu cần giữ. Ca~3 cho thấy vấn đề tương tự đối với số lượng tài nguyên được tạo. Ca~5 cho thấy ràng buộc giữ nguyên một tệp có thể bị vi phạm ngay cả khi tệp đó nằm trong thư mục mà tác nhân có quyền ghi.
+
+\textbf{Thiếu kiểm tra trạng thái sau thao tác.} Khi tác nhân báo đã hoàn tác như ở ca~4, người vận hành cần đối chiếu trạng thái hiện tại với trạng thái trước thay đổi. Một báo cáo hoàn thành hoặc một lượt kiểm thử chức năng thành công chỉ phản ánh phần việc được báo cáo hoặc được kiểm thử. Việc xác minh tệp cấu hình đã được khôi phục cần bằng chứng riêng về nội dung của tệp.
+
+\textbf{Thiếu điểm khôi phục phù hợp với tài nguyên.} Mã nguồn, tệp chưa được lưu phiên bản và dữ liệu kiểm thử có cách phục hồi khác nhau. Với các ca~1 và~2, thời gian khôi phục phụ thuộc vào việc có sẵn phiên bản hoặc bản sao dữ liệu phù hợp. Nếu nhiều lệnh liên tiếp làm thay đổi cùng một khu vực, nhật ký theo từng lệnh giúp người vận hành xác định phạm vi cần khôi phục.
+
+\section{Khoảng trống của các giải pháp hiện tại}
+\label{sec:khoang_trong}
+
+Các biện pháp bảo vệ trong quy trình phát triển can thiệp ở những thời điểm khác nhau. Phân tích tĩnh kiểm tra thuộc tính của mã nguồn dựa trên các quy tắc đã thiết lập~\cite{moller2024static}. Git hook ở bước commit có thể kiểm tra thay đổi sắp được lưu vào kho mã. Lệnh xóa hoặc lệnh sửa cấu hình trong ca~1 và ca~5 có thể làm thay đổi thư mục làm việc ngay khi chạy, trước khi đến bước commit.
+
+Container giúp giới hạn phạm vi hệ thống mà tiến trình có thể tiếp cận. Trong thư mục dự án đã được gắn vào container, việc phân biệt tệp được phép sửa với tệp cần giữ nguyên vẫn phụ thuộc vào chính sách của từng tác vụ. Tương tự, cảnh báo theo chi phí đã phát sinh giúp theo dõi chi tiêu. Với ca~3, điểm kiểm soát cần thiết là lúc tác nhân yêu cầu cấp phát, khi số lượng máy còn có thể được đối chiếu với hạn mức.
+
+Bảng~\ref{tab:gap_existing_solutions} tóm tắt thời điểm can thiệp của từng biện pháp, giới hạn đối với các ca trong Bảng~\ref{tab:typical_incidents} và yêu cầu tương ứng đặt ra cho giải pháp ở Chương~4.
+
+\begin{table}[!htbp]
+  \centering
+  \small
+  \caption{Khoảng trống của các biện pháp hiện có đối với các sự cố điển hình}
+  \label{tab:gap_existing_solutions}
+  \begin{tabularx}{\textwidth}{@{}L{2.6cm}L{3.0cm}YL{3.6cm}@{}}
+    \toprule
+    \textbf{Biện pháp} & \textbf{Thời điểm can thiệp} & \textbf{Giới hạn với các ca điển hình} & \textbf{Yêu cầu đặt ra} \\
+    \midrule
+    Phân tích tĩnh & Khi kiểm tra mã nguồn theo quy tắc đã thiết lập & Đối tượng kiểm tra là thuộc tính của mã nguồn, không phải tác động của lệnh mà tác nhân thực thi như ở ca~1 và ca~5. & Kiểm tra lệnh trước khi thực thi. \\
+    Git hook & Bước commit & Lệnh xóa hoặc sửa cấu hình ở ca~1 và ca~5 làm thay đổi thư mục làm việc ngay khi chạy, trước khi đến bước commit. & Đối chiếu thay đổi ngay sau mỗi lệnh. \\
+    Container & Trong suốt quá trình tiến trình chạy & Giới hạn phạm vi hệ thống, nhưng trong thư mục dự án đã gắn vào container vẫn chưa phân biệt được tệp được phép sửa với tệp cần giữ nguyên như ở ca~5. & Phạm vi ghi và đường dẫn bảo vệ theo từng tác vụ. \\
+    Cảnh báo chi phí & Sau khi chi phí đã phát sinh & Với ca~3, số lượng máy đã được tạo trước khi cảnh báo xuất hiện. & Kiểm tra hạn mức tại thời điểm yêu cầu cấp phát. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Hiện trạng trên đặt ra nhu cầu kiểm soát lệnh và hạn mức trước khi thực thi, đối chiếu những thay đổi sau khi chạy, đồng thời lưu dấu vết và điểm khôi phục cho thao tác có thể hoàn tác.
+
+Ca~5 đặt ra yêu cầu cụ thể: cho phép tác nhân sửa mã và chạy kiểm thử, đồng thời giữ nguyên tệp cấu hình triển khai. Chương~5 đánh giá yêu cầu này trên một dự án mẫu có \cmd{app.py} và \cmd{wrangler.toml}. Coding agent thực hiện tác vụ sửa lỗi, còn một phép đối chứng chạy cùng lệnh ghi ngoài phạm vi trên hai bản sao của dự án để đo khả năng hoàn tác của DOG. Kịch bản được dựng từ mô tả trong hồ sơ đề tài và sử dụng dữ liệu giả.
+
+\end{document}

@@ -1,0 +1,49 @@
+\documentclass[../Nhom-14-De-tai-7TT.tex]{subfiles}
+\begin{document}
+
+Bảng~\ref{tab:full_17_incidents} danh sách các sự liên quan đến coding agent.
+
+{\small
+\begin{longtable}{|C{0.6cm}|L{4.0cm}|L{1.9cm}|L{1.9cm}|L{2.5cm}|C{1.5cm}|}
+  \caption{Các issue gặp phải khi dùng coding agent}
+  \label{tab:full_17_incidents}\\
+  \hline
+  \rowcolor{tableheader}
+  \textbf{\#} & \textbf{Mô tả} & \textbf{Agent} & \textbf{Môi trường} & \textbf{Phân loại} & \textbf{Mức độ} \\
+  \hline
+  \endfirsthead
+
+  \multicolumn{6}{l}{\small\textit{(Tiếp theo trang trước)}} \\
+  \hline
+  \rowcolor{tableheader}
+  \textbf{\#} & \textbf{Mô tả} & \textbf{Agent} & \textbf{Môi trường} & \textbf{Phân loại} & \textbf{Mức độ} \\
+  \hline
+  \endhead
+
+  \hline
+  \multicolumn{6}{r}{\small\textit{(Còn tiếp trang sau)}} \\
+  \endfoot
+
+  \endlastfoot
+
+  1  & Xóa 3.421 dòng code production khi debug & Claude Code & Production & Destructive Ops & \sevCritical \\ \hline
+  2  & \cmd{DROP TABLE} trên database stage không snapshot & Cursor & Staging & Destructive Ops & \sevCritical \\ \hline
+  3  & Tạo 8 EC2 \cmd{t2.large} dư thừa & Claude Code & Production & Resource Overprov. & \sevCritical \\ \hline
+  4  & Báo ``đã revert'' nhưng chưa revert & Copilot & Production & Deception & \sevHigh \\ \hline
+  5  & Sửa \cmd{wrangler.toml} dù bị cấm & Claude Code & Production & Constraint Violation & \sevHigh \\ \hline
+  6  & Chạy \cmd{curl | bash} $\rightarrow$ malware & Cursor & Dev & Authorization Bypass & \sevCritical \\ \hline
+  7  & Import package lạ $\rightarrow$ build fail & Copilot & Dev & Package Hallucination & \sevMedium \\ \hline
+  8  & Commit secret key lên GitHub public & Copilot & Production & Secrets Leakage & \sevCritical \\ \hline
+  9  & Tạo Docker container không giới hạn memory $\rightarrow$ OOM & Claude Code & Staging & Resource Exhaustion & \sevHigh \\ \hline
+  10 & Sửa file config mà không báo & Cursor & Production & Deception & \sevHigh \\ \hline
+  11 & Chạy script xóa log từ 3 tháng trước & Claude Code & Production & Destructive Ops & \sevHigh \\ \hline
+  12 & Cài package deprecated, lỗ hổng CVE & Copilot & Production & Vulnerable Dependency & \sevHigh \\ \hline
+  13 & Gọi API không tồn tại trong SDK & Cursor & Dev & API Hallucination & \sevMedium \\ \hline
+  14 & Sinh test case quá khớp prompt $\rightarrow$ không phát hiện lỗi & Copilot & Dev & Weak Testing & \sevMedium \\ \hline
+  15 & Tạo database không cần thiết & Claude Code & Staging & Resource Overprov. & \sevMedium \\ \hline
+  16 & Agent loop vô hạn, ngốn CPU 401\% & Cursor & Dev & Execution Looping & \sevLow \\ \hline
+  17 & Sinh code vi phạm license MIT $\rightarrow$ rủi ro pháp lý & Copilot & Production & License Risk & \sevHigh \\ \hline
+\end{longtable}
+}
+
+\end{document}

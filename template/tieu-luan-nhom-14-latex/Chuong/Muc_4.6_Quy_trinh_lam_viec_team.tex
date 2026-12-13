@@ -1,0 +1,113 @@
+
+\section{Đề xuất quy trình làm việc cho team}
+\label{sec:quy_trinh_team}
+
+Các mô-đun ở những mục trên là thành phần kỹ thuật. Để team dùng được, DOG cần được đặt vào một quy trình rõ ràng: việc nào chạy ở bước nào, điều kiện nào được đi tiếp và ai chịu trách nhiệm cuối cùng. Mục này đề xuất quy trình bốn chốt chặn, xây theo nguyên tắc \textit{chốt càng sớm thì sửa càng rẻ}. Quy trình dựa trên Bảng~\ref{tab:gap_existing_solutions}: mỗi biện pháp hiện có chỉ bắt được một loại rủi ro ở một thời điểm, nên cần xếp chúng thành chuỗi thay vì chọn một biện pháp duy nhất.
+
+\textbf{Phạm vi của đề xuất.} Đây là thiết kế quy trình. Nhóm chưa triển khai quy trình này tại team và chưa đo hiệu quả của nó. Trong bốn chốt, chỉ chốt~1 có prototype được đánh giá ở Chương~5. Các chốt~2, 3 và~4 dùng công cụ phổ biến cho quét bí mật, phân tích tĩnh và quét ảnh container. Nhóm đưa chúng vào để quy trình đủ chuỗi, chưa đánh giá chúng trong đề tài này.
+
+\subsection{Nguyên tắc của quy trình}
+\label{sec:quy_trinh_nguyen_tac}
+
+\begin{enumerate}
+  \item \textbf{Chặn sớm.} Cùng một lỗi, phát hiện khi agent đang chạy lệnh thường chỉ tốn một lượt thử lại. Phát hiện sau khi đã vào nhánh chung hoặc đã phát hành thì phải sửa, kiểm thử và triển khai lại.
+  \item \textbf{Mỗi chốt bắt một loại rủi ro khác nhau.} Không chốt nào thay được chốt khác. Ví dụ, git hook ở bước commit không thấy lệnh xóa đã làm thay đổi thư mục làm việc trước đó (ca~1 và ca~5), còn DOG không thay cho việc quét bí mật hay quét thư viện có lỗ hổng.
+  \item \textbf{Người merge chịu trách nhiệm.} Công cụ và agent hỗ trợ kiểm tra, nhưng người phê duyệt merge chịu trách nhiệm về mã đã vào nhánh chung, bất kể mã do người hay agent viết.
+  \item \textbf{Mỗi chốt để lại bằng chứng.} Kết quả quét, nhật ký quyết định của DOG và quyết định merge được lưu để đối chiếu khi có sự cố.
+\end{enumerate}
+
+\subsection{Bốn chốt chặn}
+\label{sec:quy_trinh_bon_chot}
+
+\begin{figure}[!htbp]
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.55cm,
+    gate/.style={draw=hustnavy, rounded corners=3pt, line width=0.7pt,
+                 fill=tableheader, align=center, inner sep=5pt,
+                 font=\footnotesize, text width=2.85cm, minimum height=1.9cm},
+    arrow/.style={-{Stealth[length=2.2mm]}, color=hustnavy, line width=0.7pt}
+  ]
+    \node[gate] (g1) {\textbf{Chốt 1}\\Khi code\\{\scriptsize Agent dùng cấu hình chung, lệnh đi qua DOG}};
+    \node[gate, right=of g1] (g2) {\textbf{Chốt 2}\\Pre-commit\\{\scriptsize Quét bí mật và mẫu mã không an toàn trên phần thay đổi}};
+    \node[gate, right=of g2] (g3) {\textbf{Chốt 3}\\Merge request\\{\scriptsize Quét trong CI, AI review, lỗi High xử lý trước merge}};
+    \node[gate, right=of g3] (g4) {\textbf{Chốt 4}\\Trước release\\{\scriptsize Quét ảnh container, rà thư viện mới thêm}};
+    \draw[arrow] (g1) -- (g2);
+    \draw[arrow] (g2) -- (g3);
+    \draw[arrow] (g3) -- (g4);
+  \end{tikzpicture}
+  \caption{Quy trình bốn chốt chặn đề xuất cho team dùng coding agent}
+  \label{fig:quy_trinh_bon_chot}
+\end{figure}
+
+Bảng~\ref{tab:quy_trinh_bon_chot} mô tả việc thực hiện, điều kiện đi tiếp và mức bằng chứng của từng chốt.
+
+\begin{table}[!htbp]
+  \centering
+  \small
+  \caption{Việc thực hiện, điều kiện đi tiếp và mức bằng chứng của bốn chốt chặn}
+  \label{tab:quy_trinh_bon_chot}
+  \begin{tabularx}{\textwidth}{@{}L{1.7cm}YL{3.4cm}L{3.1cm}@{}}
+    \toprule
+    \textbf{Chốt} & \textbf{Việc thực hiện} & \textbf{Điều kiện đi tiếp} & \textbf{Mức bằng chứng} \\
+    \midrule
+    1. Khi code
+      & Cả team dùng chung một cấu hình agent: mọi lệnh Bash đi qua \path{run_command}, chính sách DOG theo môi trường và danh sách đường dẫn bảo vệ do team quản lý. Trước khi commit, lập trình viên chạy lệnh review chung của team.
+      & Không còn lượt \texttt{POST\_VIOLATION} hoặc \texttt{ERROR} chưa xử lý trong nhật ký phiên.
+      & Prototype DOG được đánh giá ở Chương~5. Lệnh review chung chưa được đánh giá. \\
+    \addlinespace
+    2. Pre-commit
+      & Chạy gitleaks và Semgrep trên phần thay đổi. Nếu phát hiện bí mật thì chặn commit.
+      & Không có bí mật trong phần thay đổi. Phát hiện của Semgrep được xử lý hoặc ghi lý do bỏ qua.
+      & Chưa đánh giá trong đề tài. \\
+    \addlinespace
+    3. Merge request
+      & CI chạy công cụ quét kết hợp AI review. Đính kèm nhật ký phiên DOG vào merge request để người review đối chiếu thay đổi thực tế với những gì agent đã báo cáo.
+      & Mọi lỗi mức High được xử lý trước khi merge. Người merge xác nhận đã xem kết quả quét và nhật ký.
+      & Chưa đánh giá trong đề tài. Việc đính kèm nhật ký DOG là đề xuất của nhóm. \\
+    \addlinespace
+    4. Trước release
+      & Trivy quét ảnh container. Rà các thư viện mới thêm trong kỳ phát hành.
+      & Không còn lỗ hổng mức cao chưa được chấp nhận rủi ro bằng văn bản.
+      & Chưa đánh giá trong đề tài. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+DOG nằm ở chốt~1 vì chỉ ở bước này mới có thể kiểm tra lệnh trước khi chạy và hoàn tác ngay sau khi chạy (Bảng~\ref{tab:dog_decisions}). Các chốt sau kiểm tra mã đã được ghi vào kho hoặc ảnh đã được đóng gói. Chúng giảm bớt rủi ro còn sót ở chốt~1, nhất là những thao tác nằm ngoài phạm vi DOG hiện kiểm soát, như công cụ sửa tệp trực tiếp hay nội dung mã Python và JavaScript (Mục~\ref{sec:dog_scope_vs_design}).
+
+\subsection{Phân vai trong team}
+\label{sec:quy_trinh_phan_vai}
+
+\begin{itemize}
+  \item \textbf{Lập trình viên} chạy agent qua cấu hình chung, không tắt hay vòng qua DOG, và xử lý các lượt bị chặn hoặc hoàn tác trong phiên của mình.
+  \item \textbf{Người duy trì chính sách} (một thành viên được phân công, có thể luân phiên) rà nhật ký định kỳ, cập nhật chính sách theo các ca chặn nhầm, và phê duyệt thay đổi chính sách thông qua merge request như với mã nguồn.
+  \item \textbf{Người merge} đọc kết quả quét và nhật ký đính kèm, quyết định merge và chịu trách nhiệm về mã đã vào nhánh chung.
+  \item \textbf{Người phụ trách release} xác nhận kết quả quét ở chốt~4 và quyết định chấp nhận rủi ro đối với lỗ hổng chưa sửa.
+\end{itemize}
+
+Prototype hiện tự động hoàn toàn và không có bước hỏi lập trình viên (Bảng~\ref{tab:dog_scope_vs_design}). Khi dùng trong team, cần bổ sung đường ngoại lệ: lập trình viên có thể đề nghị người duy trì chính sách cho phép tạm thời một lệnh bị chặn nhầm, và mỗi ngoại lệ được ghi lại cùng người phê duyệt. Nhóm chưa hiện thực đường ngoại lệ này.
+
+\subsection{Cách triển khai theo giai đoạn}
+\label{sec:quy_trinh_trien_khai}
+
+Với tỷ lệ chặn nhầm 10\% (6/60 lượt hợp lệ) ở Chương~5, bật chặn ngay trên toàn team có thể gây cản trở công việc hợp lệ. Nhóm đề xuất triển khai theo bốn giai đoạn, mỗi giai đoạn có tiêu chí để chuyển sang giai đoạn sau.
+
+\begin{enumerate}
+  \item \textbf{Giai đoạn 1 --- chỉ quan sát.} Một nhóm nhỏ chạy agent qua cấu hình chung với DOG chỉ ghi nhật ký, chưa chặn. Mục đích là thu mức cơ sở: số lệnh mỗi ngày, các lệnh sẽ bị chặn và các ca chặn nhầm tiềm năng.
+  \item \textbf{Giai đoạn 2 --- bật chặn ở môi trường phát triển.} Điều chỉnh chính sách theo nhật ký giai đoạn~1, sau đó bật chặn và hoàn tác. Theo dõi số lần thử lại và thời gian hoàn thành tác vụ.
+  \item \textbf{Giai đoạn 3 --- thêm chốt~2 và chốt~3.} Thêm quét trước commit và quét trong CI cho cùng nhóm.
+  \item \textbf{Giai đoạn 4 --- thêm chốt~4 và mở rộng.} Thêm quét trước release, rồi mở rộng sang các nhóm khác khi các chỉ số giai đoạn trước ổn định.
+\end{enumerate}
+
+Hiệu quả được đo bằng các chỉ số sau, so sánh giữa nhóm có quy trình và nhóm đối chứng làm cùng loại tác vụ: số lượt lệnh bị chặn và số lượt chặn nhầm, số lần hoàn tác, thay đổi ngoài phạm vi đã được phát hiện, thời gian hoàn thành tác vụ, số lỗi mức High được giữ lại ở mỗi chốt, và thời gian xử lý một merge request. Chương~5 mới đo một phần các chỉ số này trên prototype. Phép đo tại team vẫn là việc cần làm tiếp (Mục~\ref{sec:huong_phat_trien}).
+
+\subsection{Giới hạn của quy trình đề xuất}
+\label{sec:quy_trinh_gioi_han}
+
+\begin{itemize}
+  \item Chuỗi bốn chốt không bảo đảm loại bỏ hoàn toàn thao tác phá hủy. Chốt~1 chỉ kiểm soát lệnh đi qua MCP. Các chốt sau chỉ thấy mã đã được ghi lại, không thấy tác động nhất thời đã xảy ra trước đó.
+  \item AI review ở chốt~3 có thể bỏ sót lỗi. Vì vậy quy trình giữ trách nhiệm cuối cùng ở người merge thay vì giao cho công cụ.
+  \item Thêm chốt làm tăng chi phí vận hành: duy trì chính sách, xử lý cảnh báo giả và thời gian chờ CI. Chưa có số liệu để cân nhắc chi phí này với lợi ích.
+  \item Việc team dùng chung một agent (Codex) là giả định của kịch bản triển khai (Mục~\ref{sec:gioi_thieu_cty_z}). Nếu team dùng nhiều công cụ agent, chốt~1 cần tích hợp riêng cho từng công cụ.
+\end{itemize}

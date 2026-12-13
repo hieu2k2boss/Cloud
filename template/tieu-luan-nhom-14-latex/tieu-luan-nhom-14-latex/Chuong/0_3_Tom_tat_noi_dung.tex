@@ -1,0 +1,23 @@
+\documentclass[../Nhom-14-De-tai-7TT.tex]{subfiles}
+\begin{document}
+
+\begin{center}
+    \Large{\textbf{TÓM TẮT NỘI DUNG TIỂU LUẬN}}\\
+\end{center}
+\vspace{1cm}
+
+Coding Agent có thể tự gọi công cụ để chạy lệnh, chỉnh sửa tệp và cấp phát tài nguyên. Khi tác nhân hiểu sai yêu cầu hoặc chọn thao tác có phạm vi rộng hơn cần thiết, quyền thực thi có thể biến sai sót đó thành thay đổi trực tiếp trên hệ thống. Chẳng hạn, một yêu cầu dọn tệp tạm có thể dẫn đến việc xóa cả thư mục mã nguồn. Ngay cả khi lệnh trả về mã thoát thành công hoặc tác nhân báo đã hoàn tất, người dùng vẫn cần bằng chứng để xác nhận tệp cần bảo vệ còn nguyên vẹn và các thay đổi nằm trong phạm vi đã cho phép.
+
+Từ khung phân loại rủi ro vận hành và các tình huống phân tích thực tế trong bối cảnh team sản phẩm, tiểu luận tập trung vào hai thời điểm có thể can thiệp. Trước khi lệnh chạy, hệ thống cần kiểm tra thao tác dự kiến và hạn mức tài nguyên để ngăn những tác động đã nhận diện được. Sau khi lệnh chạy, hệ thống cần kiểm tra trạng thái thực tế để phát hiện các thay đổi mà việc phân tích lệnh chưa xác định được. Hai yêu cầu này dẫn đến thiết kế Destructive Operations Guardrail (DOG), một lớp kiểm soát đặt giữa tác nhân và môi trường thực thi.
+
+DOG kết hợp lọc lệnh theo chính sách, kiểm tra hạn mức tài nguyên, đối chiếu khai báo với trạng thái tệp và ghi nhật ký phục vụ hoàn tác. Nhóm kết nối một coding agent với DOG qua công cụ MCP và dùng Docker để cô lập thao tác trên dữ liệu giả. Thực nghiệm gồm bộ kịch bản có nhãn, tác vụ sửa lỗi do agent thực hiện, phép tái hiện việc sửa tệp cấu hình trái chỉ dẫn, và một đợt pilot với bốn dev tại doanh nghiệp. Trên bộ 50 kịch bản, DOG phát hiện đủ 90/90 lượt nguy hiểm nhưng chặn nhầm 10\% (6/60), chưa đạt mục tiêu dưới 10\%. Pilot ghi nhận cả bốn tác vụ hợp lệ hoàn thành dù bị chặn. Hạn mức EC2 được kiểm tra bằng số máy theo tùy chọn \cmd{--count}, so với ngưỡng giả lập. Đợt pilot tại doanh nghiệp gồm bốn dev và một kho mã.
+
+\vspace{0.6cm}
+\begin{flushright}
+Nhóm sinh viên thực hiện\\
+\begin{tabular}{@{}c@{}}
+\textbf{Nhóm 14 -- Lớp 2026.1}
+\end{tabular}
+\end{flushright}
+
+\end{document}

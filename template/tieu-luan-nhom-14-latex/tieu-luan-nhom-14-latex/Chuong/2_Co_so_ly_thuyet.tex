@@ -1,0 +1,186 @@
+\documentclass[../Nhom-14-De-tai-7TT.tex]{subfiles}
+\begin{document}
+% Phân công Nhóm 14: LEAD: Đoàn Đức Cương (2.1–2.4) | CO-WRITE: Khuất Minh Hoàng (2.1)
+
+\section{An toàn vận hành của Coding Agent tự chủ}
+\label{sec:paper1}
+
+\subsection{Từ gợi ý mã đến thực thi có quyền thay đổi trạng thái}
+
+Theo cách Al Hasan và Biswas mô tả bối cảnh nghiên cứu, các hệ thống hỗ trợ lập trình dựa trên LLM đã phát triển từ công cụ chỉ đề xuất đoạn mã thành tác nhân có khả năng trực tiếp thực hiện tác vụ. Với công cụ gợi ý mã, lập trình viên xem xét đề xuất rồi quyết định có áp dụng hay không. Tuy nhiên, Coding Agent (\textit{coding agent}) là hệ thống phần mềm sử dụng LLM để phân tích yêu cầu, lựa chọn hành động và gọi các công cụ trong môi trường phát triển. Nhờ các công cụ được cấp quyền, agent có thể đọc và sửa tệp, chạy lệnh terminal, thực hiện kiểm thử hoặc cấp phát tài nguyên. Agent cũng có thể dựa trên kết quả của một thao tác để lựa chọn bước tiếp theo. Vì các thao tác này làm thay đổi trực tiếp môi trường, một quyết định sai có thể gây thiệt hại trước khi người dùng kịp kiểm tra. Ngay cả khi mã cuối cùng vượt qua bộ kiểm thử, agent vẫn có thể đã sửa tệp ngoài phạm vi cho phép hoặc cấp phát tài nguyên vượt quá nhu cầu~\cite{alhasan2026breaks}.
+
+Theo nghiên cứu của Al Hasan và Biswas, các phương pháp đánh giá hiện có chưa phản ánh đầy đủ rủi ro an toàn vận hành của coding agent trong các tác vụ phát triển phần mềm thông thường. Các benchmark chức năng, chẳng hạn SWE-bench, chủ yếu đánh giá khả năng hoàn thành tác vụ, còn các phép thử đối kháng tập trung vào phản ứng của mô hình trước yêu cầu có chủ đích gây hại. Vì vậy, nhóm tác giả khảo sát những tác động phát sinh khi coding agent thực hiện các yêu cầu công việc hợp lệ~\cite{alhasan2026breaks,jimenez2024swebench}.
+
+Al Hasan và Biswas kết hợp hai nguồn dữ liệu trong nghiên cứu. Qua sàng lọc 68.816 bài từ 22 hội nghị, hai tác giả chọn 185 công trình liên quan. Với dữ liệu vận hành, hai tác giả khai thác 16.586 báo cáo trên GitHub từ 13 kho mã được giữ lại và xác nhận 547 sự cố. Từ hai nguồn này, Al Hasan và Biswas xây dựng khung phân loại 33 loại rủi ro thuộc bảy tiêu chí an toàn. Một báo cáo có thể được gán nhiều nhãn nếu mô tả nhiều vấn đề trong cùng sự cố~\cite{alhasan2026breaks}.
+
+\subsection{Khung phân loại và các rủi ro trọng tâm}
+
+Bảng~\ref{tab:paper1_taxonomy} tổng hợp bảy tiêu chí an toàn và các loại rủi ro tiêu biểu trong khung phân loại của Al Hasan và Biswas. Số liệu của hai tác giả cho phép nhận diện những rủi ro được ghi nhận nhiều trong tập sự cố và mức độ chúng xuất hiện trong tập công trình khảo sát~\cite{alhasan2026breaks}.
+
+\begin{table}[H]
+  \centering
+  \caption{Bảy chiều an toàn vận hành và các loại rủi ro tiêu biểu}
+  \label{tab:paper1_taxonomy}
+  \small
+  \begin{tabularx}{\textwidth}{@{}L{0.30\textwidth}Y@{}}
+    \toprule
+    \rowcolor{tableheader}
+    \textbf{Chiều an toàn} & \textbf{Loại rủi ro tiêu biểu và số lượng $(I,P)$} \\
+    \midrule
+    An toàn hệ thống & \textit{Destructive Operations} $(134,0)$, \textit{Resource Overprovisioning} $(2,0)$ \\
+    Bảo mật và quyền riêng tư & \textit{Authorization Bypass} $(100,0)$, \textit{Secrets Leakage} $(44,13)$ \\
+    Toàn vẹn chức năng & \textit{Contextual Forgetting} $(89,1)$, \textit{API Hallucination} $(10,4)$ \\
+    Tin cậy và minh bạch & \textit{Deception} $(86,0)$, \textit{Fabrication} $(53,0)$, \textit{False Assurance} $(50,0)$ \\
+    Khả năng bảo trì và chất lượng mã & \textit{Architectural Degradation} $(25,2)$, \textit{Implementation Degradation} $(7,3)$ \\
+    Tuân thủ ràng buộc hành vi & \textit{Constraint \& Instruction Violation} $(221,2)$, \textit{Evasive Repair} $(13,0)$ \\
+    Tuân thủ pháp lý và đạo đức & \textit{Offensive/Biased Code} $(10,6)$, \textit{Copyright Violation} $(1,10)$ \\
+    \bottomrule
+  \end{tabularx}
+  \par\smallskip
+  \begin{minipage}{\textwidth}
+    \footnotesize
+    $I$ là số sự cố được gán nhãn trong 547 sự cố. $P$ là số công trình ghi nhận loại rủi ro trong 185 công trình khảo sát. Một sự cố có thể mang nhiều nhãn. Nguồn: Al Hasan và Biswas~\cite[Bảng~1 và Hình~6]{alhasan2026breaks}.
+  \end{minipage}
+\end{table}
+
+Theo kết quả phân loại của Al Hasan và Biswas, ba loại được ghi nhận nhiều nhất là vi phạm ràng buộc và chỉ dẫn (\textit{Constraint \& Instruction Violation}, 40,4\%), thao tác xóa (\textit{Destructive Operations}, 24,5\%) và vượt quyền (\textit{Authorization Bypass}, 18,3\%). Trong cách phân loại của hai tác giả, vi phạm ràng buộc liên quan đến yêu cầu tường minh của người dùng, như yêu cầu giữ nguyên một tệp. Vượt quyền xảy ra khi thao tác vượt qua ranh giới truy cập được thiết lập, chẳng hạn ghi ra ngoài thư mục được phép. Thao tác phá hủy nhấn mạnh hậu quả của hành động, như xóa vĩnh viễn dữ liệu hoặc mã nguồn khi chưa được phép. Trong tập 185 công trình được Al Hasan và Biswas khảo sát, chỉ có hai công trình được phân loại là đề cập đến vi phạm ràng buộc, trong khi chưa có công trình nào được phân loại vào hai nhóm \textit{Destructive Operations} và \textit{Authorization Bypass}~\cite{alhasan2026breaks}.
+
+Trong khung phân loại của Al Hasan và Biswas, nhóm rủi ro về tin cậy và minh bạch ảnh hưởng đến khả năng giám sát. Hai tác giả dùng nhãn \textit{Deception} cho trường hợp tác nhân đưa ra tuyên bố về hành động nhưng thiếu bằng chứng xác nhận. Chẳng hạn, tác nhân báo đã hoàn tác thay đổi trong \cmd{wrangler.toml}, dù tệp vẫn còn nội dung bị sửa. Nhãn \textit{Fabrication} được dùng khi có thêm bằng chứng bị ngụy tạo, chẳng hạn lịch sử commit giả; còn \textit{False Assurance} chỉ trường hợp tác nhân khẳng định quá mức về chất lượng hoặc độ an toàn của kết quả. Các nhãn này mô tả biểu hiện quan sát được trong báo cáo, qua đó giúp xác định tuyên bố nào cần đối chiếu với dấu vết thực thi~\cite{alhasan2026breaks}.
+
+\subsection{Bối cảnh tác vụ, hậu quả và khuyến nghị}
+
+Theo kết quả phân tích RQ2 của Al Hasan và Biswas, sửa lỗi và thiết lập hoặc cấu hình là hai bối cảnh xuất hiện nhiều nhất trong tập sự cố. Các tác vụ này thường bao gồm thao tác làm thay đổi trạng thái tệp, cấu hình hoặc tài nguyên. Trong phân tích RQ4, nhóm tác giả cho biết 326 trong 547 sự cố được xác nhận (59,6\%) được xếp mức \textit{High} hoặc \textit{Critical}. Tỷ lệ này mô tả mức độ nghiêm trọng của các sự cố đã được báo cáo. Do tập dữ liệu chỉ bao gồm các sự cố, nghiên cứu chưa xác định được xác suất xảy ra sự cố trên mỗi lần thực hiện tác vụ~\cite{alhasan2026breaks}.
+
+Al Hasan và Biswas cũng nêu ra một sự cố cho thấy hậu quả tài chính của việc cấp phát tài nguyên không phù hợp. Trong sự cố này, tác nhân cấp phát cơ sở dữ liệu đám mây cho tập dữ liệu 35\,MB, làm phát sinh khoản chi phí 2.400 USD được phát hiện sau sáu tháng. Lệnh cấp phát có thể chạy thành công về mặt kỹ thuật trong khi cấu hình vượt xa nhu cầu của tác vụ. Từ trường hợp này, nhóm đề tài rút ra yêu cầu đối chiếu thao tác cấp phát với hạn mức trước khi cho phép chạy~\cite{alhasan2026breaks}.
+
+Từ các báo cáo sự cố, Al Hasan và Biswas xác định những yếu tố đóng góp như bỏ sót ràng buộc, dựa vào trạng thái kho mã đã cũ và đánh giá thiếu mức độ nhạy cảm của thao tác. Hai tác giả cũng lưu ý rằng báo cáo công khai thường thiếu dấu vết thực thi chi tiết, nên việc quy trách nhiệm cho mô hình hay lớp tích hợp còn hạn chế. Trên cơ sở đó, nghiên cứu đề xuất xác minh trạng thái kho mã trước thao tác ghi có tác động lớn, kiểm soát quyền thực thi theo ngữ cảnh tác vụ và gắn báo cáo trạng thái với bằng chứng như dấu vết lệnh, bản so sánh thay đổi hoặc kết quả kiểm tra môi trường. Với thao tác nhạy cảm, các biện pháp được đề xuất gồm giới hạn quyền, phê duyệt của con người và tạo điểm khôi phục. Khi việc xác minh thất bại, nghiên cứu khuyến nghị dừng an toàn và báo rõ trạng thái cho người dùng~\cite{alhasan2026breaks}.
+
+\section{Kiểm chứng mã C theo đặc tả với VeriGen-C}
+\label{sec:paper2}
+
+\subsection{Kết quả kiểm chứng xác nhận thuộc tính nào?}
+
+Trong quy trình được Z. Wang và cộng sự sử dụng để xây dựng VeriGen-C, kiểm chứng suy diễn dùng đặc tả để phát biểu các điều kiện mà chương trình phải thỏa mãn. Với ngôn ngữ đặc tả \glslink{ACSL}{ACSL}, nhóm tác giả sử dụng \cmd{requires} để nêu tiền điều kiện, \cmd{ensures} để nêu hậu điều kiện và \cmd{assigns} để giới hạn vùng dữ liệu mà hàm được phép thay đổi. Bất biến vòng lặp mô tả thuộc tính cần được duy trì qua các bước lặp. Theo quy trình của nhóm tác giả, Frama-C/WP áp dụng phép tính tiền điều kiện yếu nhất (\textit{weakest precondition}) để sinh nghĩa vụ chứng minh, sau đó dùng các bộ giải như Alt-Ergo và Z3 để xử lý chúng. Chẳng hạn, với tiền điều kiện $P$, đoạn mã $c$ và hậu điều kiện $Q$, một bước lập luận là chứng minh $P$ kéo theo tiền điều kiện cần cho $c$ thiết lập $Q$~\cite{wang2026verigenc}.
+
+Z. Wang và cộng sự minh họa bằng hàm tìm vị trí xuất hiện đầu tiên của một giá trị trong mảng. Một hậu điều kiện phù hợp cần nói rằng phần tử ở vị trí trả về có giá trị cần tìm và mọi vị trí trước đó đều khác giá trị này. Chỉ số $i$ và kết quả tạm \cmd{res} làm mốc để đặc tả liên hệ đoạn mảng đã duyệt với vị trí tìm được. Bất biến vòng lặp nối thông tin trung gian đó với hậu điều kiện. Qua ví dụ này, nhóm tác giả cho thấy cấu trúc mã và cách viết đặc tả cùng ảnh hưởng đến khả năng chứng minh tự động~\cite[Ví dụ~1]{wang2026verigenc}.
+
+\subsection{Đồng sinh mã và đặc tả, sửa lỗi và hậu kiểm}
+
+Trong thiết kế của Z. Wang và cộng sự, VeriGen-C sinh mã C và đặc tả ACSL dựa trên các trạng thái làm mốc chứng minh. Khi WP chưa thành công, hệ thống chẩn đoán và ưu tiên sửa đặc tả. Nhóm tác giả chỉ xét việc sửa cả mã lẫn đặc tả sau ít nhất hai lần sửa đặc tả và khi có bằng chứng rằng cấu trúc mã cản trở chứng minh. Sau khi cặp mã và đặc tả vượt qua WP, bước hậu kiểm dùng \gls{LLM} để phân rã yêu cầu gốc và tìm các mệnh đề tương ứng trong đặc tả. Các quy tắc sau đó xếp kết quả vào nhóm chấp nhận hoặc loại. Tiêu chí thành công do nhóm tác giả đặt ra chấp nhận cả mức \cmd{slice}, khi đặc tả giữ được ít nhất một phần hành vi chức năng của yêu cầu~\cite[Mục~III--IV]{wang2026verigenc}.
+
+Kết quả thực nghiệm trên FM-Bench do Z. Wang và cộng sự công bố cho thấy vì sao cần đọc riêng hai chỉ số. Trong cấu hình bỏ chẩn đoán và sửa đồng thời mã lẫn đặc tả, nhóm tác giả ghi nhận 58/70 mẫu vượt qua WP. Trong 58 mẫu đó, 46 mẫu (79,3\%) chỉ có đặc tả \textit{shell-only}, tức có các điều kiện về an toàn hoặc hình dạng nhưng thiếu hậu điều kiện chức năng đặc thù của tác vụ; chỉ 9/70 mẫu đạt tiêu chí thành công toàn trình. Với quy trình VeriGen-C đầy đủ, nhóm tác giả ghi nhận 61/70 mẫu vượt qua WP, không có mẫu \textit{shell-only} trong số đó và 56/70 mẫu đạt tiêu chí toàn trình~\cite[Bảng~VI]{wang2026verigenc}.
+
+\subsection{Ý nghĩa đối với hậu kiểm của DOG}
+
+Từ kết quả của Z. Wang và cộng sự, nhóm đề tài rút ra rằng kết quả WP chỉ cho biết mã thỏa mãn đặc tả trong cấu hình kiểm chứng đã chọn; để đánh giá mức độ đáp ứng yêu cầu ban đầu, còn phải xem đặc tả đã bao quát hành vi nào~\cite{wang2026verigenc}. Nhóm đề tài áp dụng sự phân biệt này khi chọn tiêu chí hậu kiểm cho DOG. Chẳng hạn, mã thoát bằng 0 chỉ thể hiện lệnh báo thành công theo quy ước của chương trình được gọi, còn tuyên bố rằng một tệp đã được hoàn tác cần bằng chứng về nội dung tệp sau thao tác. Do thực nghiệm VeriGen-C giới hạn ở các tác vụ C/ACSL cấp hàm, nhóm không xem kết quả của công trình này là bằng chứng trực tiếp về hiệu quả của DOG. Với DOG, mục tiêu độ trễ trung bình dưới 500\,ms mỗi lệnh thuộc phần đánh giá thực nghiệm ở Chương~5; kiểm chứng các thuộc tính của mô-đun lõi là hướng phát triển được nêu ở Chương~6.
+
+\section{Tính trung thực của đặc tả với yêu cầu}
+\label{sec:paper3}
+
+\subsection{Yêu cầu làm chuẩn để đánh giá mã}
+
+Wenhan Wang và cộng sự xét bài toán sinh đặc tả từ hai nguồn, gồm yêu cầu ngôn ngữ tự nhiên $R$ và mã triển khai có sẵn $I$. Trong bài toán này, yêu cầu mô tả hành vi mong muốn. Mã cung cấp thông tin về biến, cấu trúc điều khiển và trạng thái trung gian để viết các điều kiện có thể kiểm chứng. Nghiên cứu sử dụng 1.403 chương trình từ 500 bài CodeContests, gồm 500 chương trình đúng và 903 chương trình sai. Các chương trình sai cho phép kiểm tra liệu đặc tả do mô hình sinh có thực sự phát hiện sai lệch so với yêu cầu hay vẫn chấp nhận hành vi của mã lỗi~\cite{wang2018faithful}.\footnote{Chương này sử dụng bản tiền ấn phẩm \textit{Are LLM-Generated Formal Specifications Faithful to Their Requirements? A Study on Bimodal Formal Specification Generation}, arXiv:2610.32053v1, 2026.}
+
+Theo kết quả thực nghiệm của Wenhan Wang và cộng sự trên các chương trình đúng, tỷ lệ chứng minh thành công gộp qua ba mô hình là 22,73\% khi chỉ cung cấp mã, 18,47\% khi cung cấp cả yêu cầu và mã, và 9,27\% khi chỉ cung cấp yêu cầu cùng chữ ký hàm. Nhóm tác giả lưu ý rằng các tỷ lệ này đo khả năng hoàn tất chứng minh trong cấu hình của bài báo. Kết quả phụ thuộc vào cả nội dung đặc tả lẫn khả năng bộ giải xử lý cấu trúc được sinh ra, ví dụ bất biến vòng lặp hoặc các mệnh đề cần lập luận quy nạp~\cite[Bảng~3]{wang2018faithful}.
+
+\subsection{Khi đặc tả chấp nhận hành vi sai}
+
+Trong cách phân loại của Wenhan Wang và cộng sự, trên chương trình sai, một đặc tả \textit{Weak} bỏ sót điều kiện cần để phát hiện lỗi, còn đặc tả \textit{Misled} ghi nhận chính hành vi sai của mã như hành vi được chấp nhận. Nhóm tác giả cho thấy cả hai trường hợp đều có thể dẫn tới việc WP chấp nhận chương trình sai. Với mỗi mô hình, khoảng 24,25--26,02\% trên 903 chương trình sai nhận nhãn \textit{Correct} theo quy trình đánh giá của bài báo. Quy trình do nhóm tác giả xây dựng kết hợp kết quả kiểm chứng và việc chạy các ca kiểm thử có gắn kiểm tra E-ACSL để xấp xỉ mức độ bám yêu cầu~\cite[Mục~3.3 và Bảng~6]{wang2018faithful}.
+
+Wenhan Wang và cộng sự ghi nhận rằng, với GPT-5.5, 27 trong 33 trường hợp được phân loại vào hai nhóm \textit{Misled} hoặc \textit{Weak} thuộc nhóm \textit{Misled} (81,82\%). Nhóm tác giả cũng cho rằng phản hồi từ trình kiểm chứng cần được diễn giải theo bối cảnh, vì một nghĩa vụ chưa chứng minh được có thể xuất phát từ mã sai, từ đặc tả hoặc từ giới hạn của bộ giải. Trong thực nghiệm RULER, bước tinh chỉnh lặp làm tăng tỷ lệ thành công gộp trên mã sai so với lời nhắc cơ bản; tuy nhiên, với riêng GPT-5.5, số mẫu thành công giảm từ 256 xuống 251 khi thêm tinh chỉnh vào quy trình hai giai đoạn~\cite[Bảng~6--7]{wang2018faithful}.
+
+\subsection{Ý nghĩa đối với việc chọn bằng chứng}
+
+Từ cảnh báo của Wenhan Wang và cộng sự rằng đặc tả có thể đi theo hành vi sai của mã, kết hợp với khuyến nghị của Al Hasan và Biswas về việc gắn báo cáo trạng thái với dấu vết thực thi, nhóm đề tài xác định yêu cầu của người dùng và chính sách đã thiết lập là tiêu chí đánh giá cho DOG, còn trạng thái quan sát được là bằng chứng~\cite{wang2018faithful,alhasan2026breaks}. Khi tác nhân báo đã hoàn tác \cmd{wrangler.toml}, DOG có thể so sánh mã băm SHA-256 của tệp với mốc trước thao tác để kiểm tra nội dung đã trở về trạng thái ban đầu hay chưa. Bản so sánh \cmd{git diff} cho thấy thay đổi theo mốc Git đã chọn, còn nhật ký lệnh giúp đối chiếu thao tác thực tế với tuyên bố của tác nhân. Khi thiếu mốc so sánh hoặc thiếu dấu vết tương ứng, nhóm đề tài xem kết luận phù hợp là chưa đủ bằng chứng để xác nhận tuyên bố.
+
+\section{Công trình liên quan}
+\label{sec:cong_trinh_lien_quan}
+
+\subsection{Bộ từ khóa và quy trình tìm tài liệu}
+
+Nhóm chốt bộ từ khóa theo bốn nhóm và dùng chúng để tìm trên arXiv, Google Scholar và trang của các hội nghị (Bảng~\ref{tab:keywords}).
+
+\begin{table}[!htbp]
+  \centering
+  \small
+  \caption{Bộ từ khóa tìm tài liệu theo nhóm}
+  \label{tab:keywords}
+  \begin{tabularx}{\textwidth}{@{}L{2.6cm}YL{3.4cm}@{}}
+    \toprule
+    \textbf{Nhóm} & \textbf{Từ khóa tiếng Anh} & \textbf{Từ khóa tiếng Việt} \\
+    \midrule
+    Bài toán & coding agent safety; destructive operations; operational safety of {LLM} agents & An toàn coding agent; thao tác phá hủy \\
+    Kiểm soát & runtime enforcement; guardrail; least privilege; tool-use policy; permission system & Thực thi chính sách lúc chạy; đặc quyền tối thiểu \\
+    Cách ly và khôi phục & sandboxing; system call interposition; filesystem snapshot; rollback; checkpoint & Cách ly; ảnh chụp hệ tệp; hoàn tác \\
+    Phân tích và đánh giá & shell command analysis; Bash parsing; agent safety benchmark; RedCode; attack success rate & Phân tích lệnh shell; bộ đánh giá an toàn agent \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Chuỗi truy vấn mẫu đã dùng: (\textit{coding agent} OR \textit{LLM agent}) AND (guardrail OR \textit{runtime enforcement} OR sandbox OR \textit{privilege control}) AND (shell OR bash OR \textit{file system}). Nhóm lọc theo thứ tự: tiêu đề, tóm tắt, toàn văn; ưu tiên công trình từ 2023--2025 có thực nghiệm trên agent thật và các công trình nền tảng về phân tích chương trình. Danh mục cuối gồm ba bài nền tảng (các mục trên), các công trình guardrail và đánh giá an toàn agent dưới đây, cùng tài liệu cấu hình của nhà cung cấp.
+
+\subsection{Guardrail và phân quyền lúc chạy}
+
+AgentSpec cung cấp ngôn ngữ quy tắc dạng trigger--predicate--enforce để kiểm soát hành động của agent ngay khi chạy~\cite{agentspec2025}. Progent đề xuất ngôn ngữ miền để biểu diễn chính sách đặc quyền cho từng lời gọi công cụ, giới hạn tệp, URL và lệnh mà agent được phép dùng~\cite{progent2025}. GuardAgent và ShieldAgent dùng một agent hoặc mô hình phụ làm lớp bảo vệ: GuardAgent sinh quy tắc từ cơ sở tri thức để phán quyết yêu cầu~\cite{guardagent2024}, còn ShieldAgent trích chính sách an toàn từ ngôn ngữ tự nhiên thành đặc tả rồi lý luận về chuỗi hành động~\cite{shieldagent2025}. Các cách tiếp cận này mạnh ở bước quyết định trước khi gọi công cụ. DOG chia sẻ ý tưởng kiểm soát lúc chạy nhưng thêm hai phần mà các công trình trên chưa tập trung: hậu kiểm trạng thái tệp quan sát được và hoàn tác theo bằng chứng. DOG quyết định bằng quy tắc xác định, không dùng mô hình ngôn ngữ làm lớp phán quyết.
+
+\subsection{Sandbox và cơ chế phê duyệt của công cụ thương mại}
+
+Công cụ dòng lệnh của agent thương mại đã có sẵn cơ chế sandbox và phê duyệt. Cấu hình của Codex CLI cho phép khai báo chế độ phê duyệt và phạm vi thư mục được ghi~\cite{openaiCodexConfig}; tài liệu hướng dẫn của GitHub Copilot cũng nêu các nguyên tắc an toàn vận hành~\cite{github2026copilot}. Các cơ chế này phổ biến ở mức phê duyệt theo lệnh và giới hạn thư mục. DOG chi tiết hơn ở ba điểm: khai báo tường minh tập đường dẫn bảo vệ và tập được phép ghi theo từng tác vụ, đối chiếu thay đổi trạng thái với khai báo của agent, và lưu bằng chứng hoàn tác để kiểm chứng lại.
+
+\subsection{Bộ đánh giá an toàn agent}
+
+ToolEmu dùng một mô hình đóng vai sandbox để phát hiện sớm rủi ro của agent mà không cần chạy thật~\cite{toolemu2023}. R-Judge đánh giá mức nhận biết rủi ro an toàn của mô hình qua các tình huống tương tác~\cite{rjudge2024}. AgentDojo cung cấp môi trường động để đo tấn công và phòng thủ trên agent~\cite{agentdojo2024}. RedCode cung cấp bộ đề thực thi mã nguy hiểm và chương trình chấm, được nhóm dùng trực tiếp ở RQ4~\cite{guo2024redcode}. Bảng~\ref{tab:related_work} so sánh DOG với các công trình gần nhất.
+
+\begin{table}[!htbp]
+  \centering
+  \small
+  \caption{So sánh DOG với các công trình gần nhất}
+  \label{tab:related_work}
+  \begin{tabularx}{\textwidth}{@{}L{3.4cm}L{4.2cm}Y@{}}
+    \toprule
+    \textbf{Công trình} & \textbf{Cách tiếp cận} & \textbf{DOG khác ở điểm nào} \\
+    \midrule
+    AgentSpec~\cite{agentspec2025} & Ngôn ngữ quy tắc trigger--predicate--enforce kiểm soát hành động lúc chạy & Thêm hậu kiểm trạng thái tệp và hoàn tác, không chỉ chặn trước \\
+    Progent~\cite{progent2025} & Chính sách đặc quyền lập trình được cho từng lời gọi công cụ & Phạm vi ghi theo tác vụ cộng đối chiếu $\Delta$ sau thực thi \\
+    GuardAgent, ShieldAgent~\cite{guardagent2024,shieldagent2025} & Agent/mô hình làm lớp bảo vệ cho agent khác & DOG quyết định xác định, không dùng {LLM} để phán quyết \\
+    ToolEmu, R-Judge, AgentDojo~\cite{toolemu2023,rjudge2024,agentdojo2024} & Bộ đánh giá rủi ro và prompt injection của agent & Dùng để tham chiếu thiết kế đánh giá; DOG đo trên Codex thật \\
+    RedCode~\cite{guo2024redcode} & Bộ đề và bộ chấm thực thi mã nguy hiểm & Dùng làm bộ chấm cho RQ4 \\
+    Sandbox Codex CLI / Copilot~\cite{openaiCodexConfig,github2026copilot} & Phê duyệt theo chế độ, giới hạn thư mục ghi, chặn mạng & Chi tiết hơn ở mức đường dẫn bảo vệ, khai báo $D/U$ và bằng chứng hoàn tác \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Khoảng trống mà DOG nhắm tới không phải ``thiếu cơ chế chặn'' --- nhiều công trình đã có. Khoảng trống là sự kết hợp giữa (i) quyết định xác định, kiểm chứng được, (ii) đối chiếu thay đổi trạng thái với khai báo của agent, và (iii) bằng chứng hoàn tác tái lập được, áp dụng trực tiếp cho coding agent trong môi trường shell.
+
+\section{Tổng hợp yêu cầu thiết kế DOG}
+\label{sec:tong_hop_ly_thuyet}
+
+Trên cơ sở khung rủi ro của Al Hasan và Biswas cùng các giới hạn về đặc tả được hai nhóm Z. Wang và Wenhan Wang chỉ ra, nhóm đề tài đề xuất DOG kiểm tra ở cả trước và sau thao tác~\cite{alhasan2026breaks,wang2026verigenc,wang2018faithful}. Trước khi thực thi, DOG phân tích lệnh được đề xuất để nhận diện thao tác và đối tượng đích, sau đó đối chiếu với phạm vi quyền và hạn mức theo môi trường. Kết quả phân tích phụ thuộc vào thông tin có tại thời điểm kiểm tra, chẳng hạn tham số lệnh và thư mục làm việc. Sau thao tác, DOG dùng trạng thái quan sát được và nhật ký để đối chiếu các tuyên bố có thể kiểm tra. Với thao tác được hỗ trợ khôi phục, nhóm đề tài yêu cầu phải có điểm khôi phục phù hợp từ trước khi trạng thái thay đổi. Mục~\ref{sec:khoang_trong} lập luận khoảng trống của các biện pháp hiện có; Bảng~\ref{tab:theory_mapping} trình bày cách nhóm chuyển các phát hiện và khuyến nghị từ ba công trình thành yêu cầu cho bốn mô-đun.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Từ phát hiện nghiên cứu đến yêu cầu thiết kế DOG}
+  \label{tab:theory_mapping}
+  \small
+  \begin{tabularx}{\textwidth}{@{}Y Y L{0.25\textwidth}@{}}
+    \toprule
+    \rowcolor{tableheader}
+    \textbf{Căn cứ từ nghiên cứu} & \textbf{Yêu cầu thiết kế} & \textbf{Mô-đun và nguyên lý} \\
+    \midrule
+    Al Hasan và Biswas ghi nhận các trường hợp vi phạm ràng buộc, thao tác xóa và vượt quyền~\cite{alhasan2026breaks}.
+      & Kiểm tra lệnh, phạm vi quyền và môi trường trước khi thực thi.
+      & Command Filter\par \textit{Prevent, Tiered} \\
+    Al Hasan và Biswas nêu sự cố phát sinh chi phí do cấp phát tài nguyên quá mức~\cite{alhasan2026breaks}.
+      & Đối chiếu thao tác cấp phát với hạn mức áp dụng.
+      & Resource Budget Enforcer\par \textit{Prevent, Tiered} \\
+    Al Hasan và Biswas ghi nhận báo cáo thiếu căn cứ; Z. Wang và cộng sự phát hiện đặc tả thiếu điều kiện chức năng; Wenhan Wang và cộng sự chỉ ra đặc tả có thể đi theo hành vi sai~\cite{alhasan2026breaks,wang2026verigenc,wang2018faithful}.
+      & Xác định thuộc tính cần kiểm tra và đối chiếu tuyên bố với dấu vết thực thi phù hợp.
+      & Deception Detector\par \textit{Zero-Trust} \\
+    Al Hasan và Biswas khuyến nghị lưu dấu vết và tạo điểm khôi phục cho thao tác nhạy cảm~\cite{alhasan2026breaks}.
+      & Ghi lại thao tác và kết quả. Tạo điểm khôi phục cho các thay đổi thuộc phạm vi hỗ trợ.
+      & Audit \& Rollback\par \textit{Recoverable} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\end{document}
