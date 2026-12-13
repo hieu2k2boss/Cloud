@@ -1,0 +1,33 @@
+flowchart LR
+  subgraph UB["Ubuntu trên VirtualBox"]
+    direction LR
+    subgraph DK["Docker"]
+      direction LR
+      KF["<b>Kafka</b><br/>:19092"]:::navy ~~~ PM["<b>Prometheus</b><br/>:9090"]:::gold
+      MY["<b>MySQL</b><br/>:3307"]:::navy ~~~ GF["<b>Grafana</b><br/>:3000"]:::gold
+    end
+    subgraph PY["Python"]
+      direction LR
+      PD["<b>producer</b><br/>tạo tải"]:::navy ~~~ AS["<b>autoscaler</b><br/>điều khiển"]:::red
+    end
+    BR(["<b>br-ex</b><br/>172.24.4.1/24<br/>NAT ra Internet"]):::net
+    subgraph DS["OpenStack (DevStack)"]
+      direction LR
+      RT(["<b>router1</b><br/>floating IP"]):::net
+      V1["<b>VM worker 1</b><br/>1 vCPU, 1 GB"]:::red
+      V2["<b>VM worker 2</b><br/>1 vCPU, 1 GB"]:::red
+      V3["<b>VM worker 3</b><br/>1 vCPU, 1 GB"]:::red
+      RT --> V1 & V2 & V3
+    end
+    DK <--> BR
+    PY <--> BR
+    BR <--> DS
+  end
+  classDef navy fill:#18365B,stroke:#18365B,color:#fff
+  classDef red fill:#C32033,stroke:#C32033,color:#fff
+  classDef gold fill:#F0A000,stroke:#F0A000,color:#1a1a1a
+  classDef net fill:#fff,stroke:#18365B,color:#18365B,stroke-width:2px
+  style UB fill:#F7F9FC,stroke:#7f7f7f,color:#18365B
+  style DK fill:#E4EAF2,stroke:#18365B,color:#18365B
+  style PY fill:#E4EAF2,stroke:#18365B,color:#18365B
+  style DS fill:#FBEAEC,stroke:#C32033,color:#C32033

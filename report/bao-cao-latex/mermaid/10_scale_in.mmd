@@ -1,0 +1,16 @@
+sequenceDiagram
+  autonumber
+  participant P as Prometheus
+  participant A as Autoscaler
+  participant N as OpenStack API
+  participant V as VM mới nhất
+  participant K as Kafka
+  participant W as VM còn lại
+  A->>P: hỏi CPU TB
+  P-->>A: 11%, đủ 120 giây
+  A->>N: tắt VM mới nhất
+  N->>V: tắt máy
+  A->>N: xóa VM, trả floating IP
+  K->>K: không còn heartbeat từ VM đã xóa
+  K->>W: giao lại partition
+  W->>K: xử lý tiếp từ offset đã xác nhận

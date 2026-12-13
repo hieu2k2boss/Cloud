@@ -1,0 +1,174 @@
+\documentclass[../Nhom-5-Auto-Scaling-OpenStack.tex]{subfiles}
+\begin{document}
+
+\section{Phân tích yêu cầu}
+\label{sec:phan_tich}
+
+Hình~\ref{fig:use_case} là sơ đồ ca sử dụng của hệ thống. Người vận hành chỉ làm ba việc: đặt thông số, tạo tải để thử nghiệm và xem kết quả. Các việc liên quan tới máy ảo đều do autoscaler và Prometheus thực hiện qua API của OpenStack.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.56\textwidth]{so_do_5_use_case.png}
+  \caption{Sơ đồ ca sử dụng}
+  \label{fig:use_case}
+\end{figure}
+
+Ngoài các chức năng trên, thiết kế phải thỏa mãn bốn yêu cầu:
+\begin{itemize}
+  \item \textbf{Không cần thao tác tay.} Máy ảo mới phải tự bật agent, tự được giám sát và tự nhận việc.
+  \item \textbf{Không dao động.} Hệ thống không được thêm rồi bớt máy liên tục khi tải ổn định.
+  \item \textbf{Không hiểu nhầm số liệu.} CPU cao lúc máy ảo đang khởi động, hoặc một lần mất số liệu, không được dẫn tới quyết định sai.
+  \item \textbf{Không lộ mật khẩu.} Autoscaler không dùng tài khoản và mật khẩu quản trị.
+\end{itemize}
+
+\section{Kiến trúc tổng thể}
+\label{sec:kien_truc}
+
+Kiến trúc gồm hai phần, thể hiện ở Hình~\ref{fig:kien_truc}. Phần dưới là \textbf{luồng dữ liệu}: producer sinh tin, Kafka phân phối, nhóm VM worker tính toán và MySQL lưu kết quả. Phần trên là \textbf{vòng giám sát và co giãn}: Prometheus thu số liệu, autoscaler ra quyết định và gọi API của OpenStack.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{so_do_1_kien_truc.png}
+  \caption{Kiến trúc tổng thể của hệ thống}
+  \label{fig:kien_truc}
+\end{figure}
+
+Hai phần gần như độc lập. Autoscaler không biết worker đang tính gì, nó chỉ thấy CPU. Worker cũng không biết có bao nhiêu worker khác, vì việc chia tải do Kafka đảm nhiệm. Nhờ vậy, có thể thay bài toán chứng khoán bằng một bài toán khác mà không phải sửa autoscaler.
+
+\section{Thiết kế luồng dữ liệu}
+\label{sec:luong_du_lieu}
+
+Hình~\ref{fig:luong_du_lieu} mô tả một nhịp xử lý. Producer gửi tin theo từng lô mỗi 0,1 giây, dùng mã cổ phiếu làm khóa. Mỗi worker chạy theo nhịp 2 giây: lấy một lô tin, tính toán, ghi các cửa sổ đã đóng vào MySQL rồi mới xác nhận offset với Kafka.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.54\textwidth]{so_do_8_luong_du_lieu.png}
+  \caption{Sơ đồ tuần tự của luồng dữ liệu}
+  \label{fig:luong_du_lieu}
+\end{figure}
+
+\textbf{Vì sao worker chạy theo nhịp?} Mỗi lần lấy tin đều có chi phí cố định: gọi Kafka, ghi MySQL, xác nhận offset. Phiên bản đầu của worker lấy tin liên tục, nên chỉ với ít tin nó vẫn lặp rất nhiều vòng và CPU luôn gần 100\%. Khi đó CPU không còn phản ánh tải và autoscaler không thể ra quyết định đúng. Với nhịp 2 giây, chi phí cố định không đổi và CPU tăng theo số tin. Khi còn nhiều tin tồn, worker bỏ qua thời gian nghỉ và chạy hết công suất.
+
+Kết quả được lưu vào bảng \cmd{stock\_streaming} (Bảng~\ref{tab:csdl}). Khóa chính là cặp mã cổ phiếu và thời điểm kết thúc cửa sổ. Worker ghi theo kiểu \textit{upsert}: nếu dòng đã có thì cập nhật, nên xử lý lại không sinh ra dòng trùng. Cột \cmd{worker} cho biết máy ảo nào đã xử lý, dùng để kiểm tra việc chia tải.
+
+\begin{table}[!htbp]
+  \centering
+  \small
+  \caption{Cấu trúc bảng \texttt{stock\_streaming}}
+  \label{tab:csdl}
+  \begin{tabularx}{\textwidth}{@{}L{5.6cm}L{2.6cm}Y@{}}
+    \toprule
+    \rowcolor{tableheader}
+    \textbf{Cột} & \textbf{Kiểu} & \textbf{Ý nghĩa} \\
+    \midrule
+    \cmd{ticker}, \cmd{window\_end} & varchar, datetime & Khóa chính: mã và cửa sổ 2 giây \\
+    \cmd{avg\_open}, \cmd{avg\_close} & double & Giá mở, giá đóng trung bình \\
+    \cmd{max\_high}, \cmd{min\_low} & double & Giá cao nhất, thấp nhất \\
+    \cmd{total\_volume} & bigint & Tổng khối lượng \\
+    \cmd{avg\_price\_change}, \cmd{max\_volatility} & double & Mức thay đổi và độ biến động giá \\
+    \cmd{bullish\_count}, \cmd{bearish\_count} & bigint & Số tin tăng giá, giảm giá \\
+    \cmd{avg\_var95} & double & VaR 95\% trung bình \\
+    \cmd{msg\_count}, \cmd{worker} & int, varchar & Số tin trong cửa sổ, máy ảo xử lý \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Thiết kế phần mềm}
+\label{sec:phan_mem}
+
+Hình~\ref{fig:lop} thể hiện các thành phần phần mềm chính. \cmd{Autoscaler} là một lớp giữ trạng thái ra quyết định. \cmd{Producer} và \cmd{Worker} là hai module độc lập, chỉ liên hệ qua Kafka. Trong worker, mỗi đối tượng \cmd{Acc} cộng dồn số liệu của một mã trong một cửa sổ, còn \cmd{Rebalance} ghi nốt các cửa sổ đang mở khi Kafka chuyển partition sang worker khác.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[height=11.6cm]{so_do_6_lop.png}
+  \caption{Sơ đồ lớp và module (rút gọn các thuộc tính chính)}
+  \label{fig:lop}
+\end{figure}
+
+\section{Thiết kế giám sát tự động}
+\label{sec:giam_sat}
+
+Ba cơ chế phối hợp để máy ảo mới được giám sát mà không cần khai báo:
+\begin{enumerate}
+  \item \textbf{Image dựng sẵn.} \cmd{worker-image} đã có chương trình worker và \cmd{node\_exporter}, nhưng hai dịch vụ chưa bật.
+  \item \textbf{cloud-init.} Khi tạo VM, autoscaler gửi kèm user-data. Lúc khởi động, cloud-init ghi cấu hình và bật hai dịch vụ. Mã nguồn worker cũng nằm trong user-data, nên sửa mã không phải dựng lại image.
+  \item \textbf{Nhãn và tự phát hiện.} Autoscaler gắn nhãn \cmd{role=worker} cho VM. Prometheus hỏi Nova mỗi 15 giây và chỉ giữ các VM có nhãn này, đang ở trạng thái ACTIVE và có floating IP.
+\end{enumerate}
+
+Khi một VM bị xóa, Nova không còn trả về VM đó và Prometheus tự bỏ nó khỏi danh sách.
+
+\section{Thiết kế autoscaler}
+\label{sec:autoscaler}
+
+\subsection{Trạng thái và thông số}
+
+Hình~\ref{fig:trang_thai} là sơ đồ trạng thái của autoscaler, còn Bảng~\ref{tab:thong_so} liệt kê các thông số. Mỗi 15 giây, autoscaler đọc CPU một lần. Ngưỡng phải bị vượt liên tục trong một khoảng thời gian thì mới có hành động, vì vậy một đỉnh CPU ngắn không làm hệ thống phản ứng.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[height=6.8cm]{so_do_4_trang_thai.png}
+  \caption{Sơ đồ trạng thái của autoscaler}
+  \label{fig:trang_thai}
+\end{figure}
+
+\begin{table}[!htbp]
+  \centering
+  \small
+  \caption{Thông số của autoscaler}
+  \label{tab:thong_so}
+  \begin{tabularx}{\textwidth}{@{}L{4.2cm}L{2.4cm}Y@{}}
+    \toprule
+    \rowcolor{tableheader}
+    \textbf{Thông số} & \textbf{Giá trị} & \textbf{Lý do} \\
+    \midrule
+    Ngưỡng thêm / bớt & 80\% / 20\% & Theo gợi ý của đề bài, khoảng cách đủ rộng để tránh dao động \\
+    Thời gian giữ ngưỡng & 60 s / 120 s & Thêm máy cần nhanh, bớt máy cần chắc chắn \\
+    Số VM tối thiểu / tối đa & 1 / 3 & Giới hạn bởi RAM của máy thử nghiệm \\
+    Cooldown & 180 s & Chờ Kafka chia lại việc và CPU ổn định \\
+    Thời gian làm nóng & 120 s & Bỏ qua CPU của VM vừa lên, vì lúc đó CPU cao do khởi động \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Thuật toán}
+
+Thuật toán~\ref{alg:autoscaler} mô tả một chu kỳ. Số VM luôn lấy từ Nova, còn CPU lấy từ Prometheus. So sánh hai nguồn cho biết VM nào đã tạo nhưng chưa gửi số liệu. Trong lúc có VM chưa sẵn sàng, autoscaler không ra quyết định mới, nhờ đó không tạo thừa máy.
+
+\begin{algorithm}[H]
+  \caption{Một chu kỳ của autoscaler}
+  \label{alg:autoscaler}
+  \small
+  \SetAlgoLined
+  $V \leftarrow$ các VM có nhãn \textit{role=worker} (hỏi Nova)\;
+  Xóa các VM ở trạng thái ERROR hoặc SHUTOFF khỏi $V$\;
+  $C \leftarrow$ CPU trung bình theo công thức~\eqref{eq:cpu} (hỏi Prometheus)\;
+  \uIf{$|V| < n_{\min}$}{thêm 1 VM\;}
+  \uElseIf{có VM đang khởi động hoặc đang làm nóng}{đặt lại các bộ đếm, không làm gì\;}
+  \uElseIf{$C \ge 80$ đủ 60 giây \textbf{và} $|V| < n_{\max}$ \textbf{và} hết cooldown}{thêm 1 VM\;}
+  \uElseIf{$C \le 20$ đủ 120 giây \textbf{và} $|V| > n_{\min}$ \textbf{và} hết cooldown}{bớt VM mới nhất\;}
+  Ghi số liệu và quyết định vào nhật ký\;
+\end{algorithm}
+
+Autoscaler coi SHUTOFF là trạng thái hỏng, vì sau khi máy chủ khởi động lại các VM cũ đều tắt. Chúng bị xóa và thay bằng VM mới, nên hệ thống tự hồi phục mà không cần can thiệp.
+
+\subsection{Trình tự thêm và bớt máy ảo}
+
+Hình~\ref{fig:scale_out} mô tả các bước khi thêm một VM. Autoscaler chỉ gọi API ở bước 4; từ bước 6 trở đi, VM mới, Prometheus và Kafka tự phối hợp với nhau.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.82\textwidth]{so_do_3_scale_out.png}
+  \caption{Sơ đồ tuần tự khi thêm một VM}
+  \label{fig:scale_out}
+\end{figure}
+
+Khi bớt VM (Hình~\ref{fig:scale_in}), autoscaler chọn VM mới nhất, yêu cầu Nova tắt rồi xóa, và trả lại floating IP. Kafka nhận ra worker không còn gửi tín hiệu sống (\textit{heartbeat}) nên giao partition cho các worker còn lại, tiếp tục từ offset đã xác nhận gần nhất.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.82\textwidth]{so_do_10_scale_in.png}
+  \caption{Sơ đồ tuần tự khi bớt một VM}
+  \label{fig:scale_in}
+\end{figure}
+
+\end{document}

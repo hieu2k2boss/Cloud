@@ -1,0 +1,69 @@
+\documentclass[../Nhom-5-Auto-Scaling-OpenStack.tex]{subfiles}
+\begin{document}
+
+\section{Bối cảnh và bài toán}
+\label{sec:boi_canh}
+
+Một hệ thống theo dõi chứng khoán phải xử lý hàng trăm đến hàng nghìn mã cùng lúc. Với mỗi mã, hệ thống nhận giá mới liên tục, tính các chỉ báo và ước lượng rủi ro. Công việc này có ba khó khăn:
+\begin{itemize}
+  \item \textbf{Số mã lớn.} Không ai theo dõi bằng tay được hàng trăm mã, trong khi một biến động mạnh có thể chỉ kéo dài vài phút.
+  \item \textbf{Tải không đều.} Số tin tăng vọt lúc mở cửa hoặc khi có tin lớn. Hệ thống dễ nghẽn đúng lúc người dùng cần nó nhất.
+  \item \textbf{Chi phí.} Nếu luôn bật đủ máy cho giờ cao điểm thì phần lớn thời gian máy không có việc để làm.
+\end{itemize}
+
+Điện toán đám mây giải quyết khó khăn thứ hai và thứ ba bằng tính co giãn: tài nguyên được cấp thêm khi cần và thu hồi khi không cần nữa~\cite{mell2011nist,armbrust2010view}. Đề tài này áp dụng ý tưởng đó vào luồng xử lý dữ liệu chứng khoán, trên một đám mây do nhóm tự dựng.
+
+\section{Yêu cầu của đề bài}
+\label{sec:yeu_cau}
+
+Đề bài gồm ba phần với tỉ lệ điểm 30/40/30. Bảng~\ref{tab:yeu_cau} tóm tắt từng yêu cầu và cách nhóm thực hiện.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Yêu cầu của đề bài và cách thực hiện}
+  \label{tab:yeu_cau}
+  \begin{tabularx}{\textwidth}{@{}C{1.0cm}YY@{}}
+    \toprule
+    \rowcolor{tableheader}
+    \textbf{Mục} & \textbf{Yêu cầu} & \textbf{Cách thực hiện} \\
+    \midrule
+    1a & IaaS mã nguồn mở cấp được máy ảo & OpenStack cài bằng DevStack \\
+    1b & Mạng ảo cho máy ảo ra Internet & Neutron: mạng \cmd{private}, \cmd{router1}, floating IP \\
+    1c & Có giao diện và API điều khiển & Horizon và REST API của Nova, Neutron \\
+    \midrule
+    2a & Agent giám sát tự vào máy ảo khi máy ảo được tạo & cloud-init bật \cmd{node\_exporter} lúc khởi động \\
+    2b & Số liệu tự về server giám sát, người dùng không cấu hình & Prometheus tự tìm máy ảo qua API của Nova \\
+    \midrule
+    3a & Tạo tải, theo dõi tải và tài nguyên & Producer tự viết, Prometheus, Grafana \\
+    3b & Tự thêm, bớt máy ảo theo ngưỡng qua API của IaaS & Autoscaler viết bằng Python và \cmd{openstacksdk} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Mục tiêu}
+\label{sec:muc_tieu}
+
+Mục tiêu chính là chứng minh một vòng co giãn khép kín: \textbf{tải tăng thì hệ thống tự thêm máy ảo, tải giảm thì hệ thống tự bớt máy ảo}, không có thao tác tay. Cụ thể, nhóm cần:
+\begin{enumerate}
+  \item Dựng một đám mây OpenStack chạy được trên laptop, máy ảo truy cập được Internet.
+  \item Làm cho máy ảo mới tự tham gia giám sát và tự nhận việc ngay sau khi khởi động.
+  \item Viết autoscaler ra quyết định theo CPU và điều khiển OpenStack qua API.
+  \item Đo kết quả: thời gian phản ứng, số tin tồn đọng và lượng tài nguyên tiết kiệm được.
+\end{enumerate}
+
+\section{Phạm vi}
+\label{sec:pham_vi}
+
+\begin{itemize}
+  \item Chỉ nhóm máy ảo worker co giãn. Kafka, MySQL và Prometheus chạy cố định một bản.
+  \item Dữ liệu giá do chương trình của nhóm sinh ra, không phải giá thị trường thật. Kết quả phân tích vì vậy không có ý nghĩa đầu tư.
+  \item Hệ thống chạy trên một máy vật lý, tối đa 3 máy ảo worker do giới hạn RAM.
+  \item Chỉ số dùng để co giãn là CPU trung bình của nhóm worker.
+\end{itemize}
+
+\section{Bố cục báo cáo}
+
+Chương~\ref{chap:co_so} trình bày các khái niệm cần dùng. Chương~\ref{chap:thiet_ke} mô tả thiết kế bằng các sơ đồ UML. Chương~\ref{chap:trien_khai} nói về cách thiết lập hệ thống và các lỗi đã gặp. Chương~\ref{chap:thuc_nghiem} báo cáo kết quả thử nghiệm. Chương~\ref{chap:ket_luan} tổng kết và nêu hướng phát triển.
+
+\end{document}

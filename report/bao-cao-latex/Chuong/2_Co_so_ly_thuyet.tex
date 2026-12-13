@@ -1,0 +1,108 @@
+\documentclass[../Nhom-5-Auto-Scaling-OpenStack.tex]{subfiles}
+\begin{document}
+
+\section{Điện toán đám mây và mô hình IaaS}
+\label{sec:iaas}
+
+Theo định nghĩa của NIST, điện toán đám mây là mô hình cho phép truy cập qua mạng, theo nhu cầu, tới một tập tài nguyên dùng chung có thể cấp phát và thu hồi nhanh với ít thao tác quản trị~\cite{mell2011nist}. Định nghĩa này nêu năm đặc điểm: tự phục vụ theo nhu cầu, truy cập qua mạng, gộp chung tài nguyên, co giãn nhanh và đo đếm được mức sử dụng. Đề tài tập trung vào hai đặc điểm cuối.
+
+Trong mô hình \textbf{Hạ tầng như một dịch vụ} (IaaS), nhà cung cấp quản lý phần cứng, mạng và lớp ảo hóa. Người dùng nhận máy ảo và tự cài phần mềm bên trên. Mọi thao tác như tạo máy ảo, gắn mạng, gán địa chỉ IP đều có API, nhờ vậy một chương trình có thể thay con người điều khiển hạ tầng. Đây là điều kiện để tự động co giãn.
+
+\section{OpenStack}
+\label{sec:openstack}
+
+OpenStack là bộ phần mềm mã nguồn mở để xây dựng đám mây IaaS~\cite{openstackdocs}. Hệ thống gồm nhiều dịch vụ độc lập, mỗi dịch vụ có REST API riêng. Bảng~\ref{tab:dich_vu} liệt kê các dịch vụ đề tài sử dụng.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Các dịch vụ OpenStack sử dụng trong đề tài}
+  \label{tab:dich_vu}
+  \begin{tabularx}{\textwidth}{@{}L{2.2cm}YY@{}}
+    \toprule
+    \rowcolor{tableheader}
+    \textbf{Dịch vụ} & \textbf{Vai trò} & \textbf{Dùng trong đề tài} \\
+    \midrule
+    Keystone & Xác thực và phân quyền & Cấp application credential cho autoscaler và Prometheus \\
+    Nova & Quản lý vòng đời máy ảo & Tạo, tắt, xóa và liệt kê VM worker \\
+    Neutron & Mạng ảo, router, floating IP & Nối VM với Kafka, MySQL và Internet \\
+    Glance & Lưu image của máy ảo & Lưu \cmd{worker-image} đã cài sẵn phần mềm \\
+    Horizon & Giao diện web & Theo dõi danh sách VM trong lúc thử nghiệm \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{DevStack} là bộ script cài toàn bộ OpenStack lên một máy, dùng cho phát triển và thử nghiệm~\cite{devstackdocs}. DevStack phù hợp với bài tập này vì chỉ cần một máy, nhưng không dùng cho môi trường sản phẩm.
+
+\textbf{KVM và QEMU.} Nova tạo máy ảo thông qua một hypervisor. Khi phần cứng cho phép, KVM chạy lệnh của máy ảo trực tiếp trên CPU thật nên tốc độ gần bằng máy thật. Khi không có KVM, QEMU phải dịch từng khối lệnh bằng phần mềm (chế độ TCG)~\cite{qemudocs}, và máy ảo chậm hơn nhiều lần. Máy thử nghiệm của nhóm rơi vào trường hợp thứ hai, điều này ảnh hưởng trực tiếp tới kết quả ở Chương~\ref{chap:thuc_nghiem}.
+
+\textbf{cloud-init} là chương trình có sẵn trong các image dành cho đám mây. Ở lần khởi động đầu tiên, nó đọc phần \textit{user-data} gửi kèm lệnh tạo máy ảo rồi ghi tệp, chạy lệnh và bật dịch vụ theo mô tả~\cite{cloudinit}. Nhờ cloud-init, máy ảo mới tự cấu hình mà không cần ai đăng nhập vào.
+
+\section{Tự động co giãn}
+\label{sec:co_gian}
+
+\subsection{Co giãn ngang và co giãn dọc}
+
+Co giãn dọc là tăng hoặc giảm cấu hình của một máy. Co giãn ngang là thêm hoặc bớt số máy cùng làm một việc. Co giãn ngang không bị giới hạn bởi một máy vật lý và thường không cần dừng dịch vụ, nhưng công việc phải chia nhỏ được. Đề tài chọn co giãn ngang vì luồng dữ liệu có thể chia theo mã cổ phiếu.
+
+Herbst và cộng sự phân biệt \textit{khả năng mở rộng} với \textit{tính co giãn}: hệ thống mở rộng được khi thêm tài nguyên thì chịu được tải lớn hơn, còn hệ thống co giãn phải tự điều chỉnh tài nguyên theo tải một cách kịp thời và vừa đủ~\cite{herbst2013elasticity}. Vì vậy, khi đánh giá cần xem cả hai mặt: có thêm máy đúng lúc không, và có trả lại máy khi hết cần không.
+
+\subsection{Co giãn theo ngưỡng}
+
+Lorido-Botran và cộng sự chia các kỹ thuật tự co giãn thành năm nhóm: luật theo ngưỡng, học tăng cường, lý thuyết hàng đợi, lý thuyết điều khiển và phân tích chuỗi thời gian~\cite{lorido2014review}. Đề tài dùng luật theo ngưỡng vì dễ hiểu, dễ kiểm chứng và đúng với yêu cầu của đề bài.
+
+Gọi $N$ là số VM worker đang gửi số liệu, $b_i$ là tốc độ tăng thời gian CPU bận và $s_i$ là tốc độ tăng tổng thời gian CPU của VM thứ $i$, tính trong cửa sổ một phút. CPU trung bình của nhóm là:
+\begin{equation}
+  C(t) = \frac{100}{N} \sum_{i=1}^{N} \frac{b_i(t)}{s_i(t)}
+  \label{eq:cpu}
+\end{equation}
+
+Số VM ở bước tiếp theo được quyết định bởi:
+\begin{equation}
+  n_{k+1} =
+  \begin{cases}
+    \min(n_k + 1,\ n_{\max}) & \text{nếu } C(t) \ge 80\% \text{ liên tục } 60 \text{ giây} \\
+    \max(n_k - 1,\ n_{\min}) & \text{nếu } C(t) \le 20\% \text{ liên tục } 120 \text{ giây} \\
+    n_k & \text{các trường hợp khác}
+  \end{cases}
+  \label{eq:luat}
+\end{equation}
+
+Hai ngưỡng phải cách xa nhau. Nếu ngưỡng thêm và ngưỡng bớt quá gần, việc thêm một máy sẽ kéo CPU xuống dưới ngưỡng bớt, hệ thống lại bỏ máy đi và dao động liên tục. Khoảng thời gian chờ sau mỗi lần co giãn (\textit{cooldown}) cũng nhằm tránh hiện tượng này: hệ thống cần thời gian để máy mới nhận việc trước khi đánh giá lại.
+
+\section{Giám sát với Prometheus}
+\label{sec:prometheus}
+
+Prometheus lưu số liệu dưới dạng chuỗi thời gian và thu thập theo mô hình kéo (\textit{pull}): máy cần giám sát mở một cổng HTTP, Prometheus định kỳ đọc số liệu từ cổng đó. Trên máy Linux, chương trình \cmd{node\_exporter} cung cấp số liệu về CPU, RAM và mạng ở cổng 9100~\cite{nodeexporter}.
+
+Với đám mây co giãn, địa chỉ của các máy thay đổi liên tục nên không thể khai báo cố định. Prometheus có cơ chế \textit{service discovery} cho OpenStack: nó hỏi API của Nova để lấy danh sách máy ảo kèm nhãn, rồi lọc ra những máy cần theo dõi~\cite{promdocs}. Đây là cách đề tài đáp ứng yêu cầu 2b. Về mặt kỹ thuật, máy ảo không chủ động đẩy số liệu đi mà mở sẵn cổng để Prometheus đọc; với người dùng, kết quả vẫn là số liệu tự về server mà không phải cấu hình gì.
+
+\section{Apache Kafka và nhóm tiêu thụ}
+\label{sec:kafka}
+
+Kafka là hệ thống truyền tin phân tán, lưu tin vào các \textit{topic}; mỗi topic chia thành nhiều \textit{partition}~\cite{kreps2011kafka}. Đề tài dựa vào ba tính chất của Kafka~\cite{kafkadocs}:
+\begin{itemize}
+  \item Các tin có cùng khóa luôn vào cùng một partition. Nhóm dùng mã cổ phiếu làm khóa, nên mọi tin của một mã do cùng một worker xử lý tại một thời điểm.
+  \item Các worker cùng một \textit{consumer group} tự chia nhau các partition. Khi một worker vào hoặc rời nhóm, Kafka chia lại (\textit{rebalance}).
+  \item Tin được giữ lại trên đĩa và worker tự xác nhận đã xử lý đến đâu (\textit{offset}). Khi worker không theo kịp, tin chờ trong Kafka thay vì làm tràn worker.
+\end{itemize}
+
+Với $P$ partition và $n$ worker ($n \le P$), mỗi worker nhận khoảng $P/n$ partition. Đề tài dùng $P = 12$, chia đều được cho 1, 2, 3 và 4 worker. Số tin chưa xử lý gọi là \textit{lag}. Nếu tin vào với tốc độ $\lambda(t)$ và mỗi worker xử lý được $\mu$ tin mỗi giây thì lag thay đổi theo:
+\begin{equation}
+  \frac{dL}{dt} = \lambda(t) - n(t)\,\mu, \qquad L \ge 0
+  \label{eq:lag}
+\end{equation}
+Lag tăng khi $\lambda > n\mu$, và chỉ giảm khi số worker đủ lớn. Chương~\ref{chap:thuc_nghiem} dùng lag để kiểm tra việc thêm máy có thật sự giúp hệ thống theo kịp tải hay không.
+
+\section{Phân tích dữ liệu giá}
+\label{sec:var}
+
+Với mỗi mã và mỗi cửa sổ 2 giây, worker tính giá mở và đóng trung bình, giá cao nhất, thấp nhất, tổng khối lượng, mức thay đổi giá, số tin tăng và giảm giá. Ngoài ra worker ước lượng \textit{Value at Risk} (VaR) ở mức 95\%, tức mức lỗ mà với xác suất 95\% sẽ không bị vượt qua~\cite{jorion2007var}. Với mỗi tin, worker mô phỏng Monte Carlo $M$ giá trị lợi suất:
+\begin{equation}
+  r_j \sim \mathcal{N}(\mu_r, \sigma_r^2), \quad \mu_r = \frac{c - o}{o}, \quad \sigma_r = \frac{h - l}{o}, \qquad
+  \mathrm{VaR}_{95} = -Q_{0{,}05}(r_1, \dots, r_M)
+  \label{eq:var}
+\end{equation}
+trong đó $o, h, l, c$ là giá mở, cao, thấp, đóng và $Q_{0{,}05}$ là phân vị 5\%. Đây là mô hình đơn giản, mục đích chính là tạo ra một phép tính có chi phí CPU thật và điều chỉnh được qua số mẫu $M$. Trong thử nghiệm, $M = 2000$.
+
+\end{document}

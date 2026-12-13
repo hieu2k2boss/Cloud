@@ -1,0 +1,18 @@
+sequenceDiagram
+  autonumber
+  participant V as VM đang chạy
+  participant P as Prometheus
+  participant A as Autoscaler
+  participant N as OpenStack API
+  participant M as VM mới
+  participant K as Kafka
+  P->>V: đọc CPU
+  A->>P: hỏi CPU TB
+  P-->>A: 99%, đủ 60 giây
+  A->>N: tạo VM, gắn nhãn role=worker
+  N->>M: tạo VM + floating IP
+  M->>M: cloud-init bật agent và worker
+  P->>N: hỏi danh sách VM role=worker
+  P->>M: tự thu số liệu VM mới
+  M->>K: vào nhóm xử lý
+  K-->>V: chia lại 12 partition cho các VM

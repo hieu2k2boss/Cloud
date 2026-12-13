@@ -1,0 +1,57 @@
+\documentclass[../Nhom-5-Auto-Scaling-OpenStack.tex]{subfiles}
+\begin{document}
+\lstset{aboveskip=3pt, belowskip=2pt}
+
+Phần này tóm tắt các lệnh dùng khi trình bày demo. Hướng dẫn cài đặt đầy đủ nằm trong tệp \cmd{README.md}.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Địa chỉ các màn hình theo dõi}
+  \label{tab:dia_chi}
+  \begin{tabularx}{\textwidth}{@{}L{2.2cm}L{7.6cm}Y@{}}
+    \toprule
+    \rowcolor{tableheader}
+    \textbf{Màn hình} & \textbf{Địa chỉ} & \textbf{Xem gì} \\
+    \midrule
+    Horizon & \path{http://localhost/dashboard} & Danh sách VM (project \cmd{admin}) \\
+    Grafana & \path{http://localhost:3000/d/autoscale} & CPU, số VM, thông lượng, lag \\
+    Prometheus & \path{http://localhost:9090/targets} & VM được tự phát hiện \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Sau mỗi lần bật máy:}
+\begin{lstlisting}
+sudo bash /opt/stack/fix-net.sh
+docker ps
+\end{lstlisting}
+
+\textbf{Chạy autoscaler và kịch bản tải (hai cửa sổ lệnh):}
+\begin{lstlisting}
+cd ~/Cloud/source_code/src/autoscaler
+~/venv-worker/bin/python autoscaler.py --min 1 --max 3 --mc-paths 2000
+cd ~/Cloud/source_code/src/demo
+bash demo_scenario.sh
+\end{lstlisting}
+
+\textbf{Theo dõi máy ảo và việc chia partition:}
+\begin{lstlisting}
+~/venv-worker/bin/openstack --os-cloud devstack-autoscaler server list
+docker exec kafka-kraft kafka-consumer-groups \
+  --bootstrap-server kafka:29092 --describe --group stock-workers
+\end{lstlisting}
+
+\textbf{Gọi trực tiếp REST API của Nova:}
+\begin{lstlisting}
+TOKEN=$(~/venv-worker/bin/openstack --os-cloud devstack-autoscaler \
+  token issue -f value -c id)
+curl -s -H "X-Auth-Token: $TOKEN" http://10.0.2.15/compute/v2.1/servers
+\end{lstlisting}
+
+\textbf{Tính VM-phút của một phiên:}
+\begin{lstlisting}
+~/venv-worker/bin/python report.py --since 2026-12-13T20:22:50
+\end{lstlisting}
+
+\end{document}

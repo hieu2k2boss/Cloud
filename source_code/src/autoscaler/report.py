@@ -4,15 +4,17 @@ Tính "VM-phút dùng thực tế" so với "cấp cố định ở mức max" t
 """
 import argparse
 import csv
+import sys
 from pathlib import Path
 
+sys.stdout.reconfigure(encoding="utf-8")
 p = argparse.ArgumentParser()
 p.add_argument("--csv", default=str(Path(__file__).resolve().parent / "logs" / "metrics.csv"))
 p.add_argument("--max", type=int, default=3)
 p.add_argument("--since", default="")
 a = p.parse_args()
 
-rows = [r for r in csv.DictReader(open(a.csv)) if r["time"] >= a.since]
+rows = [r for r in csv.DictReader(open(a.csv, encoding="utf-8")) if r["time"] >= a.since]
 if len(rows) < 2:
     raise SystemExit("Chưa đủ dữ liệu")
 used = 0.0

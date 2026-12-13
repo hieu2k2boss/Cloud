@@ -1,0 +1,19 @@
+\documentclass[../Nhom-5-Auto-Scaling-OpenStack.tex]{subfiles}
+\begin{document}
+\begin{center}
+    \Large{\textbf{TÓM TẮT NỘI DUNG}}\\
+\end{center}
+\vspace{1cm}
+
+Dữ liệu chứng khoán đến liên tục nhưng không đều: lúc thị trường mở cửa hoặc có tin lớn, số tin cần xử lý tăng lên nhiều lần. Cấp ít máy thì hệ thống nghẽn đúng lúc cần nhất, còn luôn cấp đủ máy cho giờ cao điểm thì lãng phí trong phần lớn thời gian còn lại.
+
+Báo cáo trình bày một hệ thống tự thêm và bớt máy ảo theo tải, chạy trên hạ tầng IaaS mã nguồn mở OpenStack do nhóm tự cài trên laptop. Dữ liệu giá giả lập đi qua Kafka tới một nhóm máy ảo worker rồi ghi vào MySQL. Mỗi máy ảo khi được tạo sẽ tự bật agent giám sát; Prometheus tự phát hiện máy ảo đó qua API của OpenStack. Một chương trình autoscaler đọc CPU trung bình của nhóm và gọi API để thêm máy ảo khi CPU từ 80\% trở lên, bớt máy ảo khi CPU từ 20\% trở xuống.
+
+Trong phiên thử nghiệm 36 phút với tải tăng 6 lần, hệ thống tự đi từ 1 lên 2 rồi 3 máy ảo và sau đó trở về 1 máy ảo, không có thao tác tay. Số tin tồn đọng đạt đỉnh 38.752 rồi giảm về gần 0 trong khi tải vẫn cao. So với việc luôn bật 3 máy ảo, hệ thống dùng ít hơn 25\% VM-phút. Hạn chế lớn nhất là máy ảo mới cần 6 đến 9 phút để sẵn sàng, do máy thử nghiệm không hỗ trợ KVM.
+
+\vspace{0.6cm}
+\begin{flushright}
+Nhóm sinh viên thực hiện\\
+\textbf{Nhóm 5}
+\end{flushright}
+\end{document}

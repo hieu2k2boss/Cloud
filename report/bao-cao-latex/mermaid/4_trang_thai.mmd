@@ -1,0 +1,18 @@
+stateDiagram-v2
+  direction TB
+  [*] --> Theo_doi
+  Theo_doi: Theo dõi CPU mỗi 15 giây
+  Dem_cao: Đếm đủ 60 giây
+  Dem_thap: Đếm đủ 120 giây
+  Them: Thêm 1 VM
+  Bot: Bớt 1 VM mới nhất
+  Cho: Chờ VM boot và làm nóng
+  Nghi: Cooldown 180 giây
+  Theo_doi --> Dem_cao: CPU ≥ 80%
+  Theo_doi --> Dem_thap: CPU ≤ 20%
+  Dem_cao --> Them: VM < 3
+  Dem_thap --> Bot: VM > 1
+  Them --> Cho
+  Cho --> Nghi
+  Bot --> Nghi
+  Nghi --> Theo_doi

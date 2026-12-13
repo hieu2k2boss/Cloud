@@ -1,5 +1,7 @@
 # Luồng stream co giãn: Producer -> Kafka -> Worker (consumer group) -> MySQL
 
+> Tài liệu cũ của riêng phần stream. Hướng dẫn cài đặt và chạy đầy đủ, mới nhất: xem README.md ở thư mục gốc.
+
 Chạy trên Ubuntu host (user vboxuser). Kafka đang quảng bá ở 172.24.4.1:19092,
 MySQL dự án ở cổng 3307. Nhớ chạy ~/fix-net.sh sau mỗi lần bật VM Ubuntu
 (để br-ex có IP 172.24.4.1), nếu không producer/worker không kết nối được Kafka.

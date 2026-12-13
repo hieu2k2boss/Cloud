@@ -1,0 +1,33 @@
+flowchart LR
+  subgraph G1["A. Hạ tầng OpenStack"]
+    direction TB
+    S((" ")):::dot --> A1["Cài Ubuntu 22.04<br/>trên VirtualBox"]:::act
+    A1 --> A2["Cài DevStack<br/>bằng user stack"]:::act
+    A2 --> A3["Chạy fix-net.sh,<br/>đặt DNS mạng private"]:::act
+    A3 --> Q1{"VM thử ra<br/>Internet?"}:::dec
+    Q1 -->|"chưa"| A3
+  end
+  subgraph G2["B. Dịch vụ, giám sát"]
+    direction TB
+    A4["Chạy Kafka, MySQL,<br/>Prometheus, Grafana"]:::act
+    A4 --> A5["Tạo application<br/>credential"]:::act
+    A5 --> A6["Sinh prometheus.yml"]:::act
+    A6 --> A7["Tạo worker-image"]:::act
+  end
+  subgraph G3["C. Vận hành"]
+    direction TB
+    A8["Chạy autoscaler"]:::red
+    A8 --> Q2{"VM worker<br/>đã UP?"}:::dec
+    Q2 -->|"chờ"| A8
+    Q2 -->|"rồi"| A9["Chạy kịch bản tải,<br/>theo dõi Grafana"]:::red
+    A9 --> A10["Xuất báo cáo<br/>VM-phút"]:::red
+    A10 --> Z(((" "))):::dot
+  end
+  G1 ==> G2 ==> G3
+  classDef act fill:#E4EAF2,stroke:#18365B,color:#18365B
+  classDef red fill:#C32033,stroke:#C32033,color:#fff
+  classDef dec fill:#FBF3E2,stroke:#F0A000,color:#18365B
+  classDef dot fill:#18365B,stroke:#18365B
+  style G1 fill:#F7F9FC,stroke:#18365B,color:#18365B
+  style G2 fill:#F7F9FC,stroke:#18365B,color:#18365B
+  style G3 fill:#FBEAEC,stroke:#C32033,color:#C32033

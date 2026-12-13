@@ -1,0 +1,33 @@
+\documentclass[../Nhom-5-Auto-Scaling-OpenStack.tex]{subfiles}
+\begin{document}
+
+\section{Kết luận}
+\label{sec:kl}
+
+Nhóm đã dựng một đám mây OpenStack trên laptop và xây dựng trên đó một luồng xử lý dữ liệu chứng khoán tự co giãn. Máy ảo mới tự bật agent, tự được Prometheus phát hiện và tự nhận việc từ Kafka. Autoscaler đọc CPU trung bình và điều khiển OpenStack hoàn toàn qua API.
+
+Trong phiên thử nghiệm, khi tải tăng 6 lần, hệ thống tự đi từ 1 lên 3 VM rồi trở về 1 VM khi tải giảm. Số tin tồn đạt đỉnh 38.752 và về gần 0 trong lúc tải vẫn cao. Hệ thống dùng ít hơn 25\% VM-phút so với cấp phát cố định 3 VM.
+
+Bài học lớn nhất là chỉ số dùng để co giãn phải phản ánh đúng tải. Luật theo ngưỡng chỉ gồm vài dòng, nhưng nhóm mất nhiều thời gian hơn để CPU đo được có ý nghĩa: sửa cách worker lấy tin, sửa công thức tính CPU và bảo đảm agent vẫn trả lời khi máy bận.
+
+\section{Hạn chế}
+\label{sec:han_che}
+
+\begin{itemize}[nosep]
+  \item \textbf{Phản ứng chậm.} VM mới cần 6 đến 9 phút để sẵn sàng do không có KVM. Với một đợt tăng tải chỉ kéo dài vài phút, VM mới có thể lên khi tải đã qua.
+  \item \textbf{Xóa VM chưa êm.} Autoscaler yêu cầu Nova tắt máy trước khi xóa, nhưng nhật ký Kafka cho thấy worker rời nhóm do mất heartbeat, tức chưa kịp kết thúc đúng cách. Các worker còn lại nhận việc sau khoảng 15 giây. Phần dữ liệu của cửa sổ 2 giây đang tính dở có thể bị mất.
+  \item \textbf{Một máy vật lý.} Các VM, producer và OpenStack tranh CPU của nhau, nên số liệu hiệu năng không đại diện cho một đám mây thật.
+  \item \textbf{Một lần chạy.} Kết quả lấy từ một phiên với dữ liệu giả lập. Nhóm chưa chạy lặp lại để đánh giá độ ổn định.
+\end{itemize}
+
+\section{Hướng phát triển}
+\label{sec:huong}
+
+\begin{enumerate}[nosep]
+  \item Chạy trên máy có KVM để rút ngắn thời gian khởi động, hoặc giữ sẵn một VM dự phòng đã khởi động.
+  \item Cho worker chủ động rời nhóm Kafka trước khi xóa VM: autoscaler gửi lệnh dừng worker, chờ worker ghi xong rồi mới gọi Nova.
+  \item Kết hợp thêm chỉ số lag để phản ứng sớm hơn.
+  \item Co giãn theo lịch, thêm VM trước giờ mở cửa; thêm máy chủ compute và dùng dữ liệu thật.
+\end{enumerate}
+
+\end{document}

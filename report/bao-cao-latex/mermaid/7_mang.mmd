@@ -1,0 +1,20 @@
+flowchart TB
+  I(["<b>Internet</b>"]):::net
+  E["<b>enp0s3</b> 10.0.2.15/24<br/>VirtualBox NAT"]:::navy
+  B["<b>br-ex</b> 172.24.4.1/24<br/>MTU 1450"]:::navy
+  D["<b>Docker</b><br/>Kafka 19092, MySQL 3307<br/>Prometheus 9090"]:::gold
+  R["<b>router1</b><br/>172.24.4.128, SNAT"]:::net
+  N["Mạng <b>private</b> 10.0.0.0/26<br/>MTU 1450, DNS 8.8.8.8"]:::net
+  V1["<b>VM worker 1</b><br/>10.0.0.46<br/>172.24.4.8"]:::red
+  V2["<b>VM worker 2</b><br/>10.0.0.51<br/>172.24.4.61"]:::red
+  V3["<b>VM worker 3</b><br/>cấp qua DHCP<br/>172.24.4.81"]:::red
+  I <--> E
+  E <-->|"MASQUERADE"| B
+  D <--> B
+  B <-->|"mạng public 172.24.4.0/24"| R
+  R <--> N
+  N <--> V1 & V2 & V3
+  classDef navy fill:#18365B,stroke:#18365B,color:#fff
+  classDef red fill:#C32033,stroke:#C32033,color:#fff
+  classDef gold fill:#F0A000,stroke:#F0A000,color:#1a1a1a
+  classDef net fill:#fff,stroke:#18365B,color:#18365B,stroke-width:2px

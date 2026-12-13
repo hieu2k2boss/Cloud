@@ -1,0 +1,166 @@
+\documentclass[../Nhom-5-Auto-Scaling-OpenStack.tex]{subfiles}
+\begin{document}
+
+\section{Môi trường}
+\label{sec:moi_truong}
+
+Toàn bộ hệ thống chạy trên một laptop (Bảng~\ref{tab:moi_truong}). Windows đang dùng tính năng bảo mật dựa trên ảo hóa nên VirtualBox không bật được ảo hóa lồng nhau. Vì vậy OpenStack phải dùng QEMU thuần, không có KVM.
+
+\begin{table}[!htbp]
+  \centering
+  \small
+  \caption{Cấu hình môi trường thử nghiệm}
+  \label{tab:moi_truong}
+  \begin{tabularx}{\textwidth}{@{}L{3.4cm}Y@{}}
+    \toprule
+    \rowcolor{tableheader}
+    \textbf{Thành phần} & \textbf{Cấu hình} \\
+    \midrule
+    Laptop & Windows 11, Intel Core Ultra 5 225H, RAM 16 GB \\
+    Máy ảo chính & VirtualBox, Ubuntu 22.04, 6 vCPU, RAM 8,6 GB \\
+    OpenStack & DevStack nhánh 2024.1, \cmd{LIBVIRT\_TYPE=qemu}, QEMU 6.2 \\
+    VM worker & Ubuntu 24.04, flavor \cmd{ds1G}: 1 vCPU, RAM 1 GB, đĩa 10 GB \\
+    Dữ liệu & Kafka (cp-kafka 7.5.0), MySQL 8.0, chạy bằng Docker \\
+    Giám sát & Prometheus 3.16, Grafana 13.0, node\_exporter 1.8.2 \\
+    Chương trình & Python 3; kafka-python 2.3, openstacksdk, NumPy, PyMySQL \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Mô hình triển khai}
+\label{sec:mo_hinh}
+
+Hình~\ref{fig:trien_khai} cho thấy vị trí của từng thành phần. Các dịch vụ cố định chạy trong Docker, producer và autoscaler chạy trực tiếp bằng Python, còn VM worker nằm trong OpenStack. Cầu mạng \cmd{br-ex} là điểm nối giữa hai phía.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{so_do_2_trien_khai.png}
+  \caption{Sơ đồ triển khai}
+  \label{fig:trien_khai}
+\end{figure}
+
+\section{Quy trình thiết lập}
+\label{sec:thiet_lap}
+
+Hình~\ref{fig:thiet_lap} tóm tắt quy trình thiết lập theo ba giai đoạn. Mỗi giai đoạn có một điểm kiểm tra trước khi đi tiếp. Các lệnh đầy đủ nằm trong tệp \cmd{README.md} của mã nguồn; phần dưới đây giải thích những điểm chính.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[height=9.8cm]{so_do_9_thiet_lap.png}
+  \caption{Sơ đồ hoạt động của quy trình thiết lập}
+  \label{fig:thiet_lap}
+\end{figure}
+
+\subsection{Cài OpenStack}
+
+Nhóm tạo người dùng \cmd{stack}, tải DevStack và viết tệp \cmd{local.conf}. Phần cấu hình quan trọng như sau (mật khẩu đã lược bỏ):
+
+\noindent\begin{minipage}{\textwidth}
+\begin{lstlisting}
+[[local|localrc]]
+HOST_IP=10.0.2.15
+LIBVIRT_TYPE=qemu
+disable_service tempest
+Q_ML2_TENANT_NETWORK_TYPE=vxlan
+Q_ML2_PLUGIN_TYPE_DRIVERS=local,flat,vlan,geneve,vxlan
+\end{lstlisting}
+\end{minipage}
+
+Sau khi \cmd{./stack.sh} chạy xong, nhóm giảm bộ nhớ đệm dịch mã của QEMU bằng tùy chọn \cmd{tb\_cache\_size = 128} trong mục \cmd{[libvirt]} của Nova. Trước khi chỉnh, tiến trình QEMU của một VM 1 GB chiếm khoảng 2,1 GB RAM; sau khi chỉnh còn khoảng 0,6 GB. Nhờ vậy máy chạy được 3 VM worker cùng lúc.
+
+\subsection{Cấu hình mạng}
+
+Hình~\ref{fig:mang} mô tả mạng ảo. VM worker nằm trong mạng \cmd{private}. Khi ra Internet, gói tin đi qua \cmd{router1}, tới \cmd{br-ex}, rồi được NAT qua card mạng của máy ảo chính. Chiều ngược lại, Prometheus truy cập VM qua floating IP thuộc mạng \cmd{public}.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[height=8.8cm]{so_do_7_mang.png}
+  \caption{Sơ đồ mạng}
+  \label{fig:mang}
+\end{figure}
+
+DevStack không giữ địa chỉ của \cmd{br-ex} sau khi khởi động lại, nên nhóm viết \cmd{fix-net.sh} để chạy mỗi lần bật máy. Script gán địa chỉ 172.24.4.1 cho \cmd{br-ex}, đặt MTU 1450, bật chuyển tiếp gói tin và thêm luật NAT.
+
+\subsection{Tạo image cho worker}
+
+Script \cmd{build\_worker\_image.sh} khởi động một VM từ image Ubuntu 24.04 gốc. cloud-init trong VM này cài thư viện Python, \cmd{node\_exporter} và chương trình worker, tắt các tác vụ nền không cần thiết của Ubuntu rồi tự tắt máy. Script chụp VM đó thành \cmd{worker-image}. Cài sẵn phần mềm giúp VM worker không phải tải gói mỗi lần được tạo.
+
+\subsection{Cấu hình giám sát}
+
+Phần cấu hình giúp Prometheus tự phát hiện VM:
+
+\begin{lstlisting}
+- job_name: 'openstack-workers'
+  scrape_interval: 15s
+  openstack_sd_configs:
+    - role: instance
+      identity_endpoint: http://10.0.2.15/identity/v3
+      port: 9100
+      refresh_interval: 15s
+  relabel_configs:
+    - source_labels: [__meta_openstack_tag_role]
+      regex: worker
+      action: keep
+\end{lstlisting}
+
+Prometheus và autoscaler xác thực bằng \textit{application credential} riêng thay cho mật khẩu quản trị. Khóa này không nằm trong mã nguồn: tệp cấu hình thật được sinh từ một tệp mẫu và đã bị loại khỏi git.
+
+\subsection{Cấu hình cho VM worker}
+
+Đoạn user-data dưới đây (đã rút gọn) được gửi kèm mỗi lệnh tạo VM. Nhờ nó, VM tự bật agent và worker khi khởi động:
+
+\begin{lstlisting}
+#cloud-config
+write_files:
+  - path: /opt/worker/worker.py
+    encoding: b64
+    content: ...
+  - path: /etc/worker.env
+    content: |
+      KAFKA_BOOTSTRAP_SERVERS=172.24.4.1:19092
+      MYSQL_HOST=172.24.4.1
+runcmd:
+  - systemctl daemon-reload
+  - systemctl enable --now node_exporter
+  - systemctl enable --now worker
+\end{lstlisting}
+
+\subsection{Chạy autoscaler}
+
+Autoscaler tạo VM bằng một lời gọi của \cmd{openstacksdk}. Thư viện này gọi Nova để tạo máy, gọi Neutron để cấp và gắn floating IP:
+
+\begin{lstlisting}[language=Python]
+srv = self.conn.create_server(
+    name=name, image="worker-image", flavor="ds1G",
+    network="private", userdata=self.userdata,
+    meta={"role": "worker"}, auto_ip=True, wait=True)
+\end{lstlisting}
+
+\section{Các vấn đề đã gặp}
+\label{sec:van_de}
+
+Bảng~\ref{tab:van_de} liệt kê những lỗi mất nhiều thời gian nhất. Phần lớn nằm ở ranh giới giữa các lớp: mạng ảo với mạng thật, hoặc giám sát với tải.
+
+\begin{table}[!htbp]
+  \centering
+  \small
+  \caption{Các vấn đề đã gặp và cách xử lý}
+  \label{tab:van_de}
+  \begin{tabularx}{\textwidth}{@{}L{3.7cm}YY@{}}
+    \toprule
+    \rowcolor{tableheader}
+    \textbf{Hiện tượng} & \textbf{Nguyên nhân} & \textbf{Cách xử lý} \\
+    \midrule
+    VM không phân giải được tên miền & Mạng \cmd{private} chưa khai báo DNS & Đặt DNS 8.8.8.8 và 1.1.1.1 cho subnet \\
+    VM kết nối được nhưng không tải được gói & Gói 1480 byte từ NAT của VirtualBox lớn hơn MTU 1450 của mạng ảo nên bị bỏ & Đặt MTU của \cmd{br-ex} bằng 1450 để nhân Linux chia nhỏ gói \\
+    cloud-init bỏ qua toàn bộ cấu hình & Ký tự tiếng Việt trong user-data bị đọc sai bảng mã & Đọc tệp bằng UTF-8, chỉ dùng ký tự ASCII trong user-data \\
+    Mất số liệu đúng lúc VM bận nhất & Worker chiếm hết CPU, \cmd{node\_exporter} không kịp trả lời & Hạ mức ưu tiên của worker (\cmd{Nice=15}), giảm số collector \\
+    CPU gần 100\% dù tải thấp & Worker lấy tin liên tục, chi phí cố định lặp lại quá nhiều & Xử lý theo nhịp 2 giây \\
+    CPU đo được cao hơn thực tế & Không có KVM, máy ảo mất nhịp đồng hồ nên tổng các loại thời gian CPU nhỏ hơn 100\% & Tính theo tỉ lệ bận trên tổng, công thức~\eqref{eq:cpu} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Lỗi MTU khó tìm nhất vì không có thông báo rõ ràng: DNS hoạt động, kết nối TCP vẫn mở, máy chủ vẫn trả lời \textit{200 OK}, chỉ phần dữ liệu lớn là không tới nơi. Nhóm tìm ra nguyên nhân bằng cách bắt gói tin ở \cmd{br-ex} và so kích thước gói với MTU của mạng ảo.
+
+\end{document}

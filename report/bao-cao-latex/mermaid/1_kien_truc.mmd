@@ -1,0 +1,26 @@
+flowchart TB
+  subgraph DATA["Luồng dữ liệu (stream)"]
+    direction LR
+    P["<b>Producer</b><br/>150 mã giả lập<br/>60 - 360 msg/s"]:::navy
+    K["<b>Kafka</b><br/>stock-ticks<br/>12 partition"]:::navy
+    W["<b>Nhóm VM worker</b><br/>1 đến 3 VM trên OpenStack<br/>chỉ báo + VaR"]:::red
+    DB[("<b>MySQL</b><br/>cửa sổ 2 giây")]:::navy
+    P --> K --> W --> DB
+  end
+  subgraph CTRL["Giám sát và co giãn"]
+    direction LR
+    API["<b>OpenStack API</b><br/>Nova, Neutron,<br/>Glance"]:::navy
+    A["<b>Autoscaler</b><br/>80% thêm VM<br/>20% bớt VM"]:::red
+    PR["<b>Prometheus</b><br/>thu số liệu<br/>mỗi 15 giây"]:::gold
+    G["<b>Grafana</b><br/>dashboard"]:::gold
+    PR ==>|"CPU TB"| A
+    A ==>|"gọi API"| API
+    PR --> G
+  end
+  DATA -.->|"CPU từng VM, lag Kafka"| CTRL
+  CTRL ==>|"tạo / xóa VM worker"| DATA
+  classDef navy fill:#18365B,stroke:#18365B,color:#fff
+  classDef red fill:#C32033,stroke:#C32033,color:#fff
+  classDef gold fill:#F0A000,stroke:#F0A000,color:#1a1a1a
+  style DATA fill:#EEF2F7,stroke:#18365B,color:#18365B
+  style CTRL fill:#FBF3E2,stroke:#F0A000,color:#18365B

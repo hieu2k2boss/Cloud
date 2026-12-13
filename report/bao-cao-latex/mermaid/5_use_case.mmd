@@ -1,0 +1,23 @@
+flowchart LR
+  U(["<b>Người vận hành</b>"]):::actor
+  A(["<b>Autoscaler</b>"]):::actor
+  P(["<b>Prometheus</b>"]):::actor
+  subgraph SYS["Hệ thống tự co giãn"]
+    direction TB
+    U1(["Đặt ngưỡng, min, max"]):::uc
+    U2(["Tạo tải bằng producer"]):::uc
+    U3(["Xem dashboard, nhật ký"]):::uc
+    U4(["Đọc CPU trung bình"]):::uc
+    U5(["Thêm 1 VM worker"]):::uc
+    U6(["Bớt 1 VM worker"]):::uc
+    U7(["Tìm VM role=worker"]):::uc
+    U8(["Thu CPU, RAM của VM"]):::uc
+  end
+  N(["<b>OpenStack API</b>"]):::actor
+  U --- U1 & U2 & U3
+  A --- U4 & U5 & U6
+  P --- U7 & U8
+  U5 & U6 & U7 --- N
+  classDef actor fill:#18365B,stroke:#18365B,color:#fff
+  classDef uc fill:#fff,stroke:#C32033,color:#18365B,stroke-width:1.5px
+  style SYS fill:#F7F9FC,stroke:#18365B,color:#18365B

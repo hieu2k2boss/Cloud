@@ -1,0 +1,172 @@
+\documentclass[../Nhom-5-Auto-Scaling-OpenStack.tex]{subfiles}
+\begin{document}
+
+\section{Mục đích và kịch bản}
+\label{sec:kich_ban}
+
+Thử nghiệm trả lời bốn câu hỏi:
+\begin{enumerate}
+  \item CPU của VM worker có phản ánh đúng tải hay không?
+  \item Hệ thống có tự thêm và bớt VM đúng luật hay không?
+  \item Thêm VM có giúp hệ thống theo kịp tải hay không?
+  \item So với cấp phát cố định, hệ thống tiết kiệm được bao nhiêu?
+\end{enumerate}
+
+Kịch bản mô phỏng một phiên giao dịch gồm ba pha (Bảng~\ref{tab:kich_ban}). Autoscaler không nhận bất kỳ thông tin nào về kịch bản, nó chỉ đọc CPU từ Prometheus.
+
+\begin{table}[!htbp]
+  \centering
+  \small
+  \caption{Kịch bản tải}
+  \label{tab:kich_ban}
+  \begin{tabularx}{\textwidth}{@{}L{4.6cm}C{2.6cm}C{2.2cm}Y@{}}
+    \toprule
+    \rowcolor{tableheader}
+    \textbf{Pha} & \textbf{Tải đặt ra} & \textbf{Thời gian} & \textbf{Kết quả mong đợi} \\
+    \midrule
+    1. Trước giờ mở cửa & 60 tin/giây & 4 phút & 1 VM đủ sức xử lý \\
+    2. Mở cửa, có tin lớn & 360 tin/giây & 25 phút & Tăng lên 2 rồi 3 VM \\
+    3. Thị trường lắng xuống & 60 tin/giây & 20 phút & Xử lý hết tin tồn, về lại 1 VM \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Dữ liệu gồm 150 mã giả lập, giá mỗi tin dao động trong khoảng $\pm 2\%$ so với giá trước đó của cùng mã. Trong pha 2, producer đạt trung bình 316 tin/giây thay vì 360, vì nó chạy chung máy với các VM và phải tranh CPU. Mức này vẫn cao gấp hơn 5 lần pha 1.
+
+\section{CPU của một máy ảo theo tải}
+\label{sec:cpu_tai}
+
+Trước khi chạy kịch bản, nhóm đo CPU của một VM ở từng mức tải (Hình~\ref{fig:cpu_tai}).
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.55\textwidth]{kq_cpu_theo_tai.pdf}
+  \caption{CPU của một VM worker theo số tin mỗi giây}
+  \label{fig:cpu_tai}
+\end{figure}
+
+Lúc rảnh, CPU chỉ khoảng 3\%. Ở 50 và 100 tin/giây, CPU là 21\% và 29\%. Khi xử lý tin tồn ở tốc độ tối đa, khoảng 200 tin/giây, CPU đạt 98\%. CPU tăng theo tải nên dùng được làm chỉ số co giãn. Kết quả này cũng cho thấy một VM không đáp ứng được mức tải của pha 2, nên hệ thống buộc phải thêm máy.
+
+\section{Kết quả co giãn}
+\label{sec:ket_qua}
+
+Hình~\ref{fig:cpu_vm} thể hiện CPU trung bình và số VM trong phiên thử nghiệm tối 13/12/2026. Bảng~\ref{tab:su_kien} lấy từ nhật ký của autoscaler.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{kq_cpu_vm.pdf}
+  \caption{CPU trung bình và số VM worker trong phiên thử nghiệm}
+  \label{fig:cpu_vm}
+\end{figure}
+
+\begin{table}[!htbp]
+  \centering
+  \small
+  \caption{Các lần co giãn trong phiên thử nghiệm}
+  \label{tab:su_kien}
+  \begin{tabularx}{\textwidth}{@{}C{2.1cm}C{2.7cm}C{1.8cm}Y@{}}
+    \toprule
+    \rowcolor{tableheader}
+    \textbf{Thời điểm} & \textbf{Quyết định} & \textbf{CPU TB} & \textbf{Máy ảo và diễn biến} \\
+    \midrule
+    20:26:55 & --- & 28\% & Tải bắt đầu tăng \\
+    20:28:41 & Thêm, $1 \to 2$ & 99\% & \cmd{worker-1213-202841}, ACTIVE sau 30 giây, gửi số liệu lúc 20:34:58 \\
+    20:37:58 & Thêm, $2 \to 3$ & 99\% & \cmd{worker-1213-203758}, ACTIVE sau 34 giây, gửi số liệu lúc 20:47:21 \\
+    20:51:55 & --- & 58\% & Tải trở về mức thường \\
+    20:54:38 & Bớt, $3 \to 2$ & 11\% & Xóa \cmd{worker-1213-203758} trong 8 giây \\
+    20:57:53 & Bớt, $2 \to 1$ & 15\% & Xóa \cmd{worker-1213-202841} trong 7 giây \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Cả bốn quyết định đều đúng luật: hai lần thêm khi CPU từ 80\% trở lên đủ 60 giây, hai lần bớt khi CPU từ 20\% trở xuống đủ 120 giây. Sau khi về 1 VM, CPU dao động quanh 20\% nhưng hệ thống không bớt tiếp vì đã ở mức tối thiểu.
+
+Từ lúc tải tăng đến lúc autoscaler ra quyết định đầu tiên mất 1 phút 46 giây. Khoảng này gồm thời gian CPU trung bình một phút vượt ngưỡng và 60 giây giữ ngưỡng. Nova chỉ cần 30 đến 34 giây để đưa VM sang ACTIVE, nhưng VM cần thêm vài phút để khởi động hệ điều hành. Tính từ lúc ra quyết định đến khi có số liệu, VM thứ hai mất hơn 6 phút và VM thứ ba mất hơn 9 phút. VM thứ ba chậm hơn vì khởi động đúng lúc máy chủ đang tải cao.
+
+Hình~\ref{fig:grafana} là dashboard Grafana chụp trong lúc thử nghiệm, khi hệ thống vừa có VM thứ hai.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{grafana_cpu_vm.png}
+  \caption{Dashboard Grafana lúc 20:37. Phần trước 20:22 là giai đoạn đo thử, không thuộc kịch bản}
+  \label{fig:grafana}
+\end{figure}
+
+\section{Khả năng theo kịp tải}
+\label{sec:theo_kip}
+
+Hình~\ref{fig:lag} so sánh tốc độ tin vào với tốc độ xử lý, cùng số tin tồn trong Kafka.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{kq_thong_luong_lag.pdf}
+  \caption{Thông lượng và số tin tồn đọng}
+  \label{fig:lag}
+\end{figure}
+
+Diễn biến phù hợp với công thức~\eqref{eq:lag}:
+\begin{itemize}
+  \item \textbf{Khi chỉ 1 VM làm việc}, hệ thống xử lý trung bình khoảng 275 tin/giây, thấp hơn tốc độ tin vào. Con số này cao hơn mức 200 đo ở Mục~\ref{sec:cpu_tai}, có thể do hiệu năng VM dao động theo độ bận của máy chủ. Số tin tồn tăng và đạt đỉnh 38.752 lúc khoảng 20:35.
+  \item \textbf{Khi có 2 VM}, tốc độ xử lý có lúc vượt 400 tin/giây. Số tin tồn bắt đầu giảm nhưng CPU vẫn gần tối đa, nên autoscaler tiếp tục thêm máy.
+  \item \textbf{Khi có 3 VM}, tốc độ xử lý trung bình đạt 386 tin/giây, CPU trung bình giảm còn khoảng 66\%. Số tin tồn về gần 0 trước khi tải giảm.
+\end{itemize}
+
+Tốc độ xử lý không tăng gấp ba khi có 3 VM. Có hai lý do: khi đã hết tin tồn, worker chỉ xử lý được bằng số tin đi vào; ngoài ra cả ba VM chạy trên cùng một CPU vật lý, cùng với producer và OpenStack.
+
+\textbf{Kiểm tra mất dữ liệu.} Nhóm đếm số tin trong Kafka từ đầu phiên đến 21:05 và so với tổng số tin đã ghi vào MySQL. Kafka nhận 543.702 tin, MySQL ghi nhận 543.477 tin, chênh lệch 225 tin, tức khoảng 0,04\%. Một phần chênh lệch có thể do ranh giới thời gian khi đếm, phần còn lại có thể bị mất lúc xóa VM (xem Mục~\ref{sec:han_che}). Cả ba VM đều có dữ liệu trong bảng kết quả, cho thấy Kafka đã chia việc cho từng máy.
+
+\section{Giám sát tự động}
+\label{sec:kq_giam_sat}
+
+Hình~\ref{fig:targets} chụp trang Targets của Prometheus lúc 20:35. Hai VM worker do autoscaler tạo xuất hiện ở trạng thái UP cùng floating IP của chúng, dù không có địa chỉ nào được khai báo trong tệp cấu hình.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{prometheus_targets.png}
+  \caption{Prometheus tự phát hiện hai VM worker (ảnh đã cắt bớt cột)}
+  \label{fig:targets}
+\end{figure}
+
+Hình~\ref{fig:horizon} là trang thống kê của Horizon lúc 20:38. Danh sách gồm hai VM worker do autoscaler tạo và \cmd{vm-test}, máy dùng để thử ban đầu và đang tắt.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.8\textwidth]{horizon_usage.png}
+  \caption{Horizon ghi nhận các VM do autoscaler tạo}
+  \label{fig:horizon}
+\end{figure}
+
+\section{Hiệu quả sử dụng tài nguyên}
+\label{sec:hieu_qua}
+
+Nhóm đo bằng VM-phút: một VM tồn tại trong một phút tính là 1 VM-phút, kể cả khi đang khởi động. Trong 36 phút từ đầu phiên tới khi trở về 1 VM, hệ thống dùng khoảng 82 VM-phút. Nếu luôn bật 3 VM thì cần khoảng 109 VM-phút. Như vậy hệ thống \textbf{tiết kiệm khoảng 25\%}.
+
+Con số này phụ thuộc vào kịch bản. Trong phiên thử nghiệm, tải cao chiếm phần lớn thời gian nên mức tiết kiệm còn thấp. Lấy ví dụ một ngày có 2 giờ cần 3 VM và 22 giờ chỉ cần 1 VM: cấp phát cố định tốn $3 \times 24 = 72$ VM-giờ, còn co giãn tốn khoảng $3 \times 2 + 22 = 28$ VM-giờ, ít hơn 61\%. Đây là ước tính, chưa tính thời gian khởi động và chưa được kiểm chứng bằng thử nghiệm.
+
+\section{Đối chiếu với yêu cầu}
+\label{sec:doi_chieu}
+
+Bảng~\ref{tab:doi_chieu} đối chiếu từng mục của đề bài với bằng chứng thu được. Hệ thống đáp ứng cả bảy mục.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Đối chiếu kết quả với yêu cầu của đề bài}
+  \label{tab:doi_chieu}
+  \begin{tabularx}{\textwidth}{@{}C{1.0cm}L{4.4cm}YC{1.5cm}@{}}
+    \toprule
+    \rowcolor{tableheader}
+    \textbf{Mục} & \textbf{Yêu cầu} & \textbf{Bằng chứng} & \textbf{Kết quả} \\
+    \midrule
+    1a & Cấp phát máy ảo & VM worker ACTIVE trên Nova (Hình~\ref{fig:horizon}) & Đạt \\
+    1b & Mạng ảo, VM ra Internet & VM dựng image tải 36,4 MB gói từ kho Ubuntu; VM có floating IP & Đạt \\
+    1c & Giao diện và API & Horizon; autoscaler điều khiển qua API (Bảng~\ref{tab:su_kien}) & Đạt \\
+    2a & Agent tự vào VM & cloud-init bật \cmd{node\_exporter} & Đạt \\
+    2b & Số liệu tự về server & Prometheus tự phát hiện VM (Hình~\ref{fig:targets}) & Đạt \\
+    3a & Theo dõi tải, tài nguyên & Dashboard Grafana (Hình~\ref{fig:grafana}) & Đạt \\
+    3b & Tự thêm, bớt VM & $1 \to 2 \to 3 \to 2 \to 1$ (Hình~\ref{fig:cpu_vm}) & Đạt \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\end{document}

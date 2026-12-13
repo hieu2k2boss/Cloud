@@ -73,7 +73,6 @@ class Autoscaler:
         fmt = logging.Formatter("%(asctime)s [%(levelname)s] %(message)s")
         self.log = logging.getLogger("autoscaler")
         self.log.setLevel(logging.INFO)
-        sys.stdout.reconfigure(encoding="utf-8")
         for h in (logging.StreamHandler(sys.stdout),
                   logging.FileHandler(Path(args.logdir) / "autoscaler.log", encoding="utf-8")):
             h.setFormatter(fmt)
@@ -244,6 +243,7 @@ class Autoscaler:
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")  # log tiếng Việt trên máy có locale khác UTF-8
     try:
         Autoscaler(parse_args()).run()
     except KeyboardInterrupt:

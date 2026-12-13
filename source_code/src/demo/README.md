@@ -22,7 +22,7 @@ autoscaler.py ── hỏi CPU TB nhóm mỗi 15s ──────────
 | Scale in | CPU TB ≤ 20% liên tục 120 giây, số VM > 1 (xóa VM mới nhất) |
 | Cooldown | 180 giây sau mỗi lần scale; không đánh giá khi còn VM đang boot |
 | Tạo VM | `worker-image` + flavor `ds1G` + user-data cloud-init + metadata `role=worker` + floating IP |
-| Xóa VM | tắt mềm (worker flush cửa sổ, commit offset) rồi xóa VM và floating IP |
+| Xóa VM | gọi Nova tắt VM rồi xóa VM và floating IP. Đo 13/12/2026: VM tắt sau 3-4 giây, worker rời nhóm do mất heartbeat (chưa kịp flush), Kafka chia lại việc sau ~15 giây |
 
 ## Chuẩn bị (mỗi lần bật lại máy)
 

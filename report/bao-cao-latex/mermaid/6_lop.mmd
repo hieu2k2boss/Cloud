@@ -1,0 +1,55 @@
+classDiagram
+  direction TB
+  class Autoscaler {
+    +seen
+    +high_since, low_since
+    +last_out, last_in
+    +prom(query)
+    +workers()
+    +scale_out(reason)
+    +scale_in(vm, reason)
+    +tick()
+    +run()
+  }
+  class OpenStackSDK {
+    <<thư viện>>
+    +create_server()
+    +delete_server()
+    +servers()
+  }
+  class PrometheusAPI {
+    <<dịch vụ>>
+    +query(promql)
+  }
+  class Worker {
+    <<module>>
+    +windows
+    +process(rec, now)
+    +flush(force)
+    +upsert(rows)
+    +main()
+  }
+  class Acc {
+    +n
+    +s_open
+    +s_close
+    +s_var
+    +add(o, h, l, c, v, paths)
+    +row(ticker, end, worker)
+  }
+  class Rebalance {
+    +on_partitions_revoked()
+    +on_partitions_assigned()
+  }
+  class Producer {
+    <<module>>
+    +generate_ohlcv(ticker, prices)
+    +current_rate(args, t0)
+    +main()
+  }
+  Autoscaler ..> PrometheusAPI : đọc CPU
+  Autoscaler ..> OpenStackSDK : tạo, xóa VM
+  OpenStackSDK ..> Worker : chạy trong VM
+  Worker *-- Acc : mỗi mã, mỗi cửa sổ
+  Worker *-- Rebalance
+  Producer ..> Worker : qua Kafka

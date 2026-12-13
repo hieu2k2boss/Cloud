@@ -29,13 +29,14 @@ THR = {"min": 0, "max": 100,
        "custom": {"lineWidth": 2, "fillOpacity": 10, "thresholdsStyle": {"mode": "line+area"}}}
 
 panels = [
-    panel(1, "Số VM worker đang gửi số liệu", 0, 0, 6, 8, [(UP, "VM")], kind="stat",
+    panel(1, "Số VM worker: sẵn sàng / đã tạo", 0, 0, 6, 8, [(UP, "sẵn sàng"), ('count(up{job="openstack-workers"})', "đã tạo")], kind="stat",
           extra={"thresholds": {"mode": "absolute", "steps": [{"color": "blue", "value": None}]}}),
     panel(2, "CPU trung bình nhóm worker (ngưỡng 20% / 80%)", 6, 0, 18, 8,
           [(f"avg({CPU})", "CPU TB")], unit="percent", extra=THR),
     panel(3, "CPU từng VM worker", 0, 8, 12, 9, [(CPU, "{{instance}}")], unit="percent",
           extra={"min": 0, "max": 100}),
-    panel(4, "Số VM worker theo thời gian", 12, 8, 12, 9, [(f"{UP} or vector(0)", "VM sẵn sàng")],
+    panel(4, "Số VM worker theo thời gian", 12, 8, 12, 9, [(f"{UP} or vector(0)", "VM sẵn sàng"),
+           ('count(up{job="openstack-workers"}) or vector(0)', "VM đã tạo (kể cả đang boot)")],
           extra={"min": 0, "max": 4,
                  "custom": {"lineWidth": 3, "fillOpacity": 20, "lineInterpolation": "stepAfter"}}),
     panel(5, "Thông lượng: msg/s vào Kafka vs msg/s worker xử lý", 0, 17, 12, 9,

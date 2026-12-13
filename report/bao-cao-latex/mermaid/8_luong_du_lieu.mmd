@@ -1,0 +1,17 @@
+sequenceDiagram
+  autonumber
+  participant P as Producer
+  participant K as Kafka
+  participant W as Worker trong VM
+  participant D as MySQL
+  loop mỗi 0,1 giây
+    P->>K: gửi lô tin, khóa = mã cổ phiếu
+  end
+  loop mỗi nhịp 2 giây
+    W->>K: lấy tối đa 500 tin
+    K-->>W: tin của các partition được giao
+    W->>W: tính chỉ báo và VaR, cộng vào cửa sổ
+    W->>D: ghi lô các cửa sổ đã đóng
+    D-->>W: xong
+    W->>K: xác nhận offset
+  end

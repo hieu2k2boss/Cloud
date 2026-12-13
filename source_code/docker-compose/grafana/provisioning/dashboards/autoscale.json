@@ -10,7 +10,7 @@
  "panels": [
   {
    "id": 1,
-   "title": "Số VM worker đang gửi số liệu",
+   "title": "Số VM worker: sẵn sàng / đã tạo",
    "type": "stat",
    "datasource": {
     "type": "prometheus",
@@ -30,7 +30,16 @@
       "uid": "prom"
      },
      "expr": "count(up{job=\"openstack-workers\"} == 1)",
-     "legendFormat": "VM"
+     "legendFormat": "sẵn sàng"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "expr": "count(up{job=\"openstack-workers\"})",
+     "legendFormat": "đã tạo"
     }
    ],
    "fieldConfig": {
@@ -199,6 +208,15 @@
      },
      "expr": "count(up{job=\"openstack-workers\"} == 1) or vector(0)",
      "legendFormat": "VM sẵn sàng"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prom"
+     },
+     "expr": "count(up{job=\"openstack-workers\"}) or vector(0)",
+     "legendFormat": "VM đã tạo (kể cả đang boot)"
     }
    ],
    "fieldConfig": {
